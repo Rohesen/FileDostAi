@@ -107,3 +107,4 @@
 /* Hidden <video> elements that feed the canvas in browsers without MediaStreamTrackProcessor. */
 .sr-holder { position: fixed; left: -10000px; top: 0; width: 2px; height: 2px; overflow: hidden; opacity: 0; pointer-events: none; }
 .sr-holder video { width: 2px; height: 2px; }
+.sr-btn.active { box-shadow: 0 0 0 2px var(--primary); }

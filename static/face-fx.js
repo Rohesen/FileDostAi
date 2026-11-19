@@ -639,8 +639,22 @@ const FaceFx = (() => {
 
     function nextTs() { const t = Math.max(lastTs + 1, Math.round(performance.now())); lastTs = t; return t; }
 
-    function detect(src, w, h) {
+    // Tracking runs on a small copy of the camera (480 px long side). The models shrink the picture
+    // anyway, and handing them full camera frames made the GPU path use far more memory.
+    let small = null, smallG = null;
+    function shrink(src, w, h) {
+      const s = Math.min(1, 480 / Math.max(w, h));
+      if (s >= 1) return src;
+      const sw = Math.round(w * s), sh = Math.round(h * s);
+      if (!small) { small = document.createElement("canvas"); smallG = small.getContext("2d", { alpha: false }); }
+      if (small.width !== sw || small.height !== sh) { small.width = sw; small.height = sh; }
+      smallG.drawImage(src, 0, 0, sw, sh);
+      return small;
+    }
+
+    function detect(full, w, h) {
       const t0 = performance.now();
+      const src = shrink(full, w, h);
       if (wantFace && models.face) {
         try {
           const r = models.face.detectForVideo(src, nextTs());
@@ -731,7 +745,10 @@ const FaceFx = (() => {
       }
       frame++;
       if ((wantFace && models.face) || (wantSeg && models.seg)) {
-        if (frame % skip === 0) detect(src, w, h);
+        // While the tab is in the background (recording another window), track less often so
+        // the recording keeps its frame rate.
+        const every = document.hidden ? Math.max(skip, 3) : skip;
+        if (frame % every === 0) detect(src, w, h);
       }
       const now = performance.now();
       if (lm && now - lmAt > 600) lm = null;          // face lost
@@ -776,7 +793,7 @@ const FaceFx = (() => {
 
     function destroy() {
       if (gl) gl.destroy();
-      gl = null; lm = null; seg = null; listeners.clear();
+      gl = null; lm = null; seg = null; small = null; listeners.clear();
     }
 
     return {

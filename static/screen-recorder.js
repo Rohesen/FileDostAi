@@ -92,6 +92,7 @@ const ScreenRecorder = (() => {
   const canScreen = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
   const canCamera = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   const canRecord = typeof MediaRecorder !== "undefined";
+  const canFloat = typeof window !== "undefined" && "documentPictureInPicture" in window;
   const SIZES = { s: 0.24, m: 0.32, l: 0.42 };
   const KEY = "filedost-recorder";
   const svg = (d, cls = "") => `<svg class="sr-ico ${cls}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -120,8 +121,8 @@ const ScreenRecorder = (() => {
   const mb = (b) => `${(b / 1048576).toFixed(b < 10485760 ? 1 : 0)} MB`;
 
   function pickMime(format) {
-    // Only H.264 + AAC MP4: some browsers also put VP9 or Opus in MP4, which phones and WhatsApp often can't play.
-    const mp4 = ["video/mp4;codecs=avc1.640028,mp4a.40.2", "video/mp4;codecs=avc1.4d002a,mp4a.40.2", "video/mp4;codecs=avc1,mp4a.40.2"];
+    // Only H.264 + AAC MP4 (level 5.1 first, so full-size 3K/4K screens encode): some browsers also put VP9 or Opus in MP4, which phones and WhatsApp often can't play.
+    const mp4 = ["video/mp4;codecs=avc1.640033,mp4a.40.2", "video/mp4;codecs=avc1.640028,mp4a.40.2", "video/mp4;codecs=avc1.4d002a,mp4a.40.2", "video/mp4;codecs=avc1,mp4a.40.2"];
     const webm = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
     const list = format === "mp4" ? [...mp4, ...webm] : [...webm, ...mp4];
     return list.find((t) => MediaRecorder.isTypeSupported(t)) || "";
@@ -133,7 +134,7 @@ const ScreenRecorder = (() => {
    * (MediaStreamTrackProcessor), which keeps working while this tab is in the background;
    * other browsers use a hidden <video>.
    */
-  function Source(track, holder) {
+  function Source(track, holder, onFrame) {
     let frame = null, video = null, reader = null, closed = false;
     const s = { w: 0, h: 0, frames: 0, img: null };
     if (typeof MediaStreamTrackProcessor !== "undefined") {
@@ -147,6 +148,7 @@ const ScreenRecorder = (() => {
               if (closed) { value.close(); break; }
               if (frame) frame.close();
               frame = value; s.img = value; s.w = value.displayWidth; s.h = value.displayHeight; s.frames++;
+              if (onFrame) onFrame();
             }
           } catch (e) { /* track ended */ }
         })();
@@ -200,16 +202,179 @@ const ScreenRecorder = (() => {
       running = false; cancelAnimationFrame(raf);
       if (worker) { worker.terminate(); worker = null; }
     }
-    return { start, stop, setFps: (f) => { fps = f; if (worker) worker.postMessage(Math.round(1000 / fps)); } };
+    // A new camera or screen frame arrived. While the tab is hidden this keeps drawing steady:
+    // frame callbacks are not throttled like background timers are.
+    const kick = () => { if (running && document.hidden) tick(); };
+    return { start, stop, kick, setFps: (f) => { fps = f; if (worker) worker.postMessage(Math.round(1000 / fps)); } };
   }
+
+  /**
+   * Screen + camera recording on Chrome and Edge runs in a worker: it reads the screen frames itself,
+   * draws them with the latest camera bubble on an OffscreenCanvas and writes 30 (or 60) frames a
+   * second to the recorder. A worker keeps full speed while this tab is in the background; the page
+   * itself drops to ~15 fps there, which made recordings choppy.
+   */
+  const COMP_SRC = `
+let g = null, oc = null, writer = null, scr = null, cam = null, timer = 0, stopped = false;
+const st = { ticks: 0, written: 0, busy: 0, ms: 0, scr: 0, reused: 0 };
+let dirty = true, last = null, pending = 0;
+// The recorder side of the generator lives on the page, which Chrome slows down in the background,
+// so it takes frames in bursts. Let a few wait instead of dropping them (but never pile up: memory).
+const MAXQ = 8;
+function send(vf) { pending++; writer.write(vf).catch(() => {}).finally(() => { pending--; }); st.written++; }
+async function readScreen(readable) {
+  const r = readable.getReader();
+  try {
+    for (;;) {
+      const { value, done } = await r.read();
+      if (done || stopped) { if (value) value.close(); break; }
+      if (scr) scr.close();
+      scr = value; st.scr++; dirty = true;
+    }
+  } catch (e) {}
+}
+function path(x, y, w, h, r) { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); }
+// ---- WebGL drawing (fast: the screen frame stays on the graphics card) ----
+let gl = null, prog = null, U = {}, texScr = null, texCam = null, ocg = null;
+// Use whichever of WebGL and 2D draws faster on this computer (tried 20 frames each).
+let useGL = false, trial = { gl: [], d2: [] };
+function initGL() {
+  try {
+    gl = ocg.getContext("webgl2", { alpha: false, antialias: false, preserveDrawingBuffer: true, premultipliedAlpha: true });
+    if (!gl) return false;
+    const vs = "#version 300 es\\nin vec2 a;uniform vec4 uQuad;uniform vec4 uRect;uniform vec2 uCv;out vec2 vPix;out vec2 vUV;void main(){vec2 p=uQuad.xy+a*uQuad.zw;vPix=p;vUV=(p-uRect.xy)/uRect.zw;gl_Position=vec4(p.x/uCv.x*2.0-1.0,1.0-p.y/uCv.y*2.0,0.0,1.0);}";
+    const fs = "#version 300 es\\nprecision highp float;in vec2 vPix;in vec2 vUV;uniform sampler2D t;uniform int uMode;uniform vec4 uRect;uniform float uR;uniform float uBW;uniform float uPad;out vec4 o;void main(){if(uMode==0){o=vec4(texture(t,vUV).rgb,1.0);return;}vec2 c=uRect.xy+uRect.zw*0.5;vec2 q=abs(vPix-c)-(uRect.zw*0.5-uR);float d=length(max(q,0.0))+min(max(q.x,q.y),0.0)-uR;float inside=1.0-smoothstep(-0.75,0.75,d);vec3 cam=texture(t,clamp(vUV,0.0,1.0)).rgb;float ring=smoothstep(-uBW-0.75,-uBW+0.75,d);vec3 col=mix(cam,vec3(0.92),ring);float sh=(1.0-smoothstep(0.0,uPad,d))*0.45*(1.0-inside);o=vec4(col*inside,inside+sh);}";
+    const sh = (type, src) => { const x = gl.createShader(type); gl.shaderSource(x, src); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
+    prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
+    gl.bindAttribLocation(prog, 0, "a"); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    gl.useProgram(prog);
+    for (const n of ["uQuad", "uRect", "uCv", "t", "uMode", "uR", "uBW", "uPad"]) U[n] = gl.getUniformLocation(prog, n);
+    const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    const mk = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
+    texScr = mk(); texCam = mk();
+    gl.uniform1i(U.t, 0); gl.uniform2f(U.uCv, ocg.width, ocg.height);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.viewport(0, 0, ocg.width, ocg.height);
+    return true;
+  } catch (e) { gl = null; return false; }
+}
+let camNew = false;
+function drawGL() {
+  const W = ocg.width, H = ocg.height;
+  gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.activeTexture(gl.TEXTURE0);
+  if (scr) {
+    const sw = scr.displayWidth, sh = scr.displayHeight, s = Math.min(W / sw, H / sh), dw = sw * s, dh = sh * s;
+    gl.bindTexture(gl.TEXTURE_2D, texScr);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, scr);
+    const r = [(W - dw) / 2, (H - dh) / 2, dw, dh];
+    gl.uniform1i(U.uMode, 0); gl.uniform4f(U.uRect, ...r); gl.uniform4f(U.uQuad, ...r);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+  if (cam && cam.bm) {
+    const b = cam.b, pad = b.h * 0.08;
+    gl.bindTexture(gl.TEXTURE_2D, texCam);
+    if (camNew) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cam.bm); camNew = false; }
+    gl.uniform1i(U.uMode, 1); gl.uniform4f(U.uRect, b.x, b.y, b.w, b.h);
+    gl.uniform4f(U.uQuad, b.x - pad, b.y - pad, b.w + pad * 2, b.h + pad * 2);
+    gl.uniform1f(U.uR, Math.min(cam.r, b.h / 2, b.w / 2)); gl.uniform1f(U.uBW, Math.max(2, b.h * 0.018)); gl.uniform1f(U.uPad, pad);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+  gl.flush();
+}
+function tick() {
+  if (stopped || !g) return;
+  const t0 = performance.now(); st.ticks++;
+  if (pending >= MAXQ) { st.busy++; return; }   // recorder far behind: skip this frame
+  const ts = Math.round(performance.now() * 1000);
+  if (!dirty && last) {
+    // Nothing new on the screen or camera: send the last picture again (cheap, no redraw).
+    try { send(new VideoFrame(last, { timestamp: ts })); st.reused++; } catch (e) {}
+    return;
+  }
+  dirty = false;
+  const td = performance.now();
+  if (useGL) drawGL(); else draw2d();
+  const cv = useGL ? ocg : oc;
+  try {
+    const vf = new VideoFrame(cv, { timestamp: ts });
+    pick(performance.now() - td);
+    if (last) last.close();
+    last = vf.clone();
+    send(vf);
+  } catch (e) {}
+  st.ms += performance.now() - t0;
+}
+function pick(ms) {
+  if (!gl || trial.done) return;
+  const a = useGL ? trial.gl : trial.d2;
+  a.push(ms);
+  if (a.length < 20) return;
+  if (!trial.gl.length || !trial.d2.length) { useGL = !useGL; return; }
+  const avg = (x) => x.slice(5).reduce((p, q) => p + q, 0) / (x.length - 5);
+  useGL = avg(trial.gl) < avg(trial.d2);
+  trial.done = true; st.gl = useGL; st.glMs = +avg(trial.gl).toFixed(1); st.d2Ms = +avg(trial.d2).toFixed(1);
+}
+function draw2d() {
+  const W = oc.width, H = oc.height;
+  if (scr) {
+    const sw = scr.displayWidth, sh = scr.displayHeight, s = Math.min(W / sw, H / sh), dw = sw * s, dh = sh * s;
+    if (dw < W - 1 || dh < H - 1) { g.fillStyle = "#000"; g.fillRect(0, 0, W, H); }
+    g.drawImage(scr, (W - dw) / 2, (H - dh) / 2, dw, dh);
+  } else { g.fillStyle = "#111827"; g.fillRect(0, 0, W, H); }
+  if (cam && cam.bm) {
+    const b = cam.b, r = cam.r;
+    g.save(); g.shadowColor = "rgba(0,0,0,0.45)"; g.shadowBlur = b.h * 0.08; g.shadowOffsetY = b.h * 0.02;
+    g.fillStyle = "#111"; path(b.x, b.y, b.w, b.h, r); g.fill(); g.restore();
+    g.save(); path(b.x, b.y, b.w, b.h, r); g.clip(); g.drawImage(cam.bm, b.x, b.y, b.w, b.h); g.restore();
+    g.save(); g.lineWidth = Math.max(2, b.h * 0.018); g.strokeStyle = "rgba(255,255,255,0.9)"; path(b.x, b.y, b.w, b.h, r); g.stroke(); g.restore();
+  }
+}
+onmessage = (e) => {
+  const m = e.data;
+  if (m.type === "start") {
+    oc = new OffscreenCanvas(m.w, m.h); g = oc.getContext("2d", { alpha: false });
+    ocg = new OffscreenCanvas(m.w, m.h);
+    useGL = initGL();
+    writer = m.writable.getWriter();
+    readScreen(m.screen);
+    timer = setInterval(tick, 1000 / m.fps);
+  } else if (m.type === "cam") {
+    if (cam && cam.bm) cam.bm.close();
+    cam = m.bm ? { bm: m.bm, b: m.b, r: m.r } : null;
+    dirty = true; camNew = true;
+  } else if (m.type === "stop") {
+    stopped = true; clearInterval(timer);
+    if (scr) scr.close(); if (cam && cam.bm) cam.bm.close(); if (last) last.close();
+    postMessage({ stats: st });
+    writer.close().catch(() => {}).finally(() => postMessage("stopped"));
+  }
+};`;
+  const canComp = typeof MediaStreamTrackProcessor !== "undefined" && typeof MediaStreamTrackGenerator !== "undefined"
+    && typeof OffscreenCanvas !== "undefined" && typeof VideoFrame !== "undefined" && typeof Worker !== "undefined";
+
+  /** Largest picture for each quality setting: "max" keeps the screen's own size (up to 4K), like the Snipping Tool. */
+  const QSIZE = { "720": [1280, 720], "1080": [1920, 1080], max: [3840, 2160] };
+  const qsize = (q) => {
+    if (q !== "max") return QSIZE[q] || QSIZE["1080"];
+    // The display's real pixels (a 3200x2000 laptop at 200% reports 1600x1000 x 2). Nothing we
+    // capture is bigger, and tabs would otherwise be blown up to 4K.
+    const d = window.devicePixelRatio || 1, w = Math.round(window.screen.width * d), h = Math.round(window.screen.height * d);
+    const L = Math.max(w, h), Sh = Math.min(w, h);
+    return L >= 1920 ? [Math.min(3840, L), Math.min(2160, Sh)] : QSIZE["1080"];
+  };
 
   const configHtml = `<div id="srRoot"></div>`;
 
   function create(root) {
     const st = Object.assign({
       mode: canScreen ? "both" : "camera", shape: "circle", size: "m", bx: 0.14, by: 0.78, mirror: true,
-      quality: document.documentElement.classList.contains("fx-lite") ? "720" : "1080", fps: 30,
-      format: nativeMp4() ? "mp4" : "webm", countdown: true, mic: true, sys: true, camOn: true, facing: "user",
+      quality: document.documentElement.classList.contains("fx-lite") ? "720" : "max", fps: 30,
+      format: nativeMp4() ? "mp4" : "webm", countdown: true, mic: true, sys: true, camOn: true, facing: "user", voice: "clear",
       fx: {},
     }, load());
     if (!canScreen) st.mode = "camera";
@@ -249,6 +414,7 @@ const ScreenRecorder = (() => {
               <button type="button" class="btn btn-primary sr-rec" id="srRec">${ICON.rec}<span>Start recording</span></button>
               <button type="button" class="btn sr-btn" id="srPause" hidden>${ICON.pause}<span>Pause</span></button>
               <button type="button" class="btn sr-btn sr-stop" id="srStop" hidden>${ICON.stop}<span>Stop</span></button>
+              <button type="button" class="btn sr-btn" id="srFloat" hidden title="Show your camera in a small window that stays on top of every app. Drag it anywhere.">${ICON.camera}<span>Floating camera</span></button>
               <span class="sr-time" id="srTime"></span>
               <button type="button" class="btn sr-btn" id="srFlip" hidden title="Switch camera">${ICON.flip}<span>Flip</span></button>
             </div>
@@ -277,6 +443,12 @@ const ScreenRecorder = (() => {
                 <select id="srMic" class="select-sm" aria-label="Microphone"><option value="">Default microphone</option></select>
               </div>
               <div class="sr-meter" aria-hidden="true"><span id="srMeter"></span></div>
+              <label class="sr-field"><span>Voice</span>
+                <select id="srVoice" class="select-sm">
+                  ${opt("clear", "Clear voice (recommended)", st.voice)}
+                  ${opt("clean", "Also remove echo (sound from speakers)", st.voice)}
+                </select>
+              </label>
               ${canScreen ? `<label class="checkbox-group sr-sys"><input type="checkbox" id="srSys"${st.sys ? " checked" : ""}> Record sound from the tab or computer too</label>` : ""}
               <div class="sr-bubble-opts" id="srBubbleOpts">
                 <div class="sr-label">Camera bubble</div>
@@ -323,7 +495,7 @@ const ScreenRecorder = (() => {
             <details class="sr-panel">
               <summary>Quality</summary>
               <div class="sr-label">Size</div>
-              ${seg("quality", [["720", "720p"], ["1080", "1080p"]], st.quality)}
+              ${seg("quality", [["720", "720p"], ["1080", "1080p"], ["max", "Full sharp"]], st.quality)}
               <div class="sr-label">Smoothness</div>
               ${seg("fps", [["30", "30 fps"], ["60", "60 fps"]], st.fps)}
               <div class="sr-label">File type</div>
@@ -343,11 +515,13 @@ const ScreenRecorder = (() => {
 
     let screen = null, cam = null, mic = null;
     let scrSrc = null, camSrc = null;
-    let ac = null, analyser = null, micNode = null, mixDest = null;
+    let ac = null, analyser = null, micNode = null, mixDest = null, voice = null, levelAt = 0;
     let rec = null, chunks = [], bytes = 0, mime = "", startedAt = 0, pausedFor = 0, pauseAt = 0;
     let result = null, playUrl = "", capture = null, countdownTimer = 0, timeTimer = 0, destroyed = false;
     let faceCx = 0.5, faceCy = 0.45, dragging = null, abort = null;
     let bgImage = null, bgImageId = 0;
+    let pip = null, pipCanvas = null, pipG = null, pipBar = null, genWriter = null;
+    let comp = null, compTrack = null, compBusy = false, camTmp = null, lastStats = null;
     const clock = Clock(draw);
 
     const persist = () => save({ ...st, fx: { ...fx.options, bgImage: undefined } });
@@ -357,7 +531,10 @@ const ScreenRecorder = (() => {
     // ---------- Canvas size ----------
 
     function targetSize() {
-      const long = st.quality === "1080" ? 1920 : 1280, short = st.quality === "1080" ? 1080 : 720;
+      let [long, short] = qsize(st.quality);
+      // Drawing the camera into full-size frames is too slow on laptops (7 fps at 2880 px), so
+      // with the bubble drawn in we stay at 1080p. Full size is for Screen only.
+      if (st.mode === "both") { long = Math.min(long, 1920); short = Math.min(short, 1080); }
       let w = 16, h = 9;
       if (st.mode === "camera" && camSrc && camSrc.w) { w = camSrc.w; h = camSrc.h; } else if (st.mode !== "camera" && scrSrc && scrSrc.w) { w = scrSrc.w; h = scrSrc.h; }
       const s = Math.min(1, w >= h ? Math.min(long / w, short / h) : Math.min(short / w, long / h));
@@ -384,8 +561,16 @@ const ScreenRecorder = (() => {
       return { x, y, w: bw, h: d };
     }
 
+    let camCache = null, camCacheAt = -1;
     function camImage() {
       if (!camSrc || !camSrc.img || !camSrc.w) return null;
+      if (camSrc.poll) return camImageNow();                            // <video> fallback: no frame counter
+      if (camCacheAt === camSrc.frames && camCache) return camCache;   // same camera frame: reuse
+      camCacheAt = camSrc.frames;
+      camCache = camImageNow();
+      return camCache;
+    }
+    function camImageNow() {
       if (camSrc.poll) camSrc.poll();
       const r = fx.process(camSrc.img, camSrc.w, camSrc.h);
       if (r.face) {
@@ -396,14 +581,14 @@ const ScreenRecorder = (() => {
     }
 
     /** Draws the camera picture to fill (x, y, w, h), cropped around the face when we know where it is. */
-    function drawCam(c, x, y, w, h, follow) {
+    function drawCam(c, x, y, w, h, follow, gx = g) {
       const scale = Math.max(w / c.w, h / c.h);
       const sw = w / scale, sh = h / scale;
       const cx = follow ? faceCx * c.w : c.w / 2, cy = follow ? faceCy * c.h : c.h / 2;
       const sx = Math.max(0, Math.min(c.w - sw, cx - sw / 2)), sy = Math.max(0, Math.min(c.h - sh, cy - sh / 2));
-      g.save();
-      if (st.mirror) { g.translate(x + w, y); g.scale(-1, 1); g.drawImage(c.img, c.w - sx - sw, sy, sw, sh, 0, 0, w, h); } else g.drawImage(c.img, sx, sy, sw, sh, x, y, w, h);
-      g.restore();
+      gx.save();
+      if (st.mirror) { gx.translate(x + w, y); gx.scale(-1, 1); gx.drawImage(c.img, c.w - sx - sw, sy, sw, sh, 0, 0, w, h); } else gx.drawImage(c.img, sx, sy, sw, sh, x, y, w, h);
+      gx.restore();
     }
 
     function roundRect(x, y, w, h, r) {
@@ -429,6 +614,59 @@ const ScreenRecorder = (() => {
       g.restore();
     }
 
+    function compCam() {
+      const show = st.camOn;
+      if (!show) { comp.postMessage({ type: "cam", bm: null }); return; }
+      const c = camImage();
+      if (!c) return;
+      const b = bubbleRect();
+      const r = st.shape === "circle" ? b.h / 2 : b.h * 0.14;
+      if (!camTmp) camTmp = document.createElement("canvas");
+      const w = Math.round(b.w), h = Math.round(b.h);
+      if (camTmp.width !== w || camTmp.height !== h) { camTmp.width = w; camTmp.height = h; }
+      drawCam(c, 0, 0, w, h, st.shape !== "wide", camTmp.getContext("2d"));
+      // A VideoFrame is made right away (createImageBitmap could wait while the tab is hidden,
+      // which froze the bubble).
+      let vf;
+      try { vf = new VideoFrame(camTmp, { timestamp: 0 }); } catch (e) { return; }
+      comp.postMessage({ type: "cam", bm: vf, b, r }, [vf]);
+    }
+    function startComp(fps) {
+      if (!canComp || !scrSrc) return null;
+      try {
+        const gen = new MediaStreamTrackGenerator({ kind: "video" });
+        compTrack = screen.getVideoTracks()[0].clone();
+        const readable = new MediaStreamTrackProcessor({ track: compTrack }).readable;
+        const url = URL.createObjectURL(new Blob([COMP_SRC], { type: "text/javascript" }));
+        comp = new Worker(url);
+        URL.revokeObjectURL(url);
+        comp.onmessage = (e) => {
+          const t = e.data && e.data.stats;
+          if (!t) return;
+          lastStats = { ...t, avgMs: t.ticks ? +(t.ms / t.ticks).toFixed(1) : 0 };
+          console.info("FileDost recorder stats", lastStats);
+          // Short speed note under the result (helps us tune slow laptops).
+          const secs = Math.max(1, elapsed() / 1000);
+          setTimeout(() => { $("srInfo").textContent += `  ·  Speed: ${(lastStats.written / secs).toFixed(0)} fps (screen ${(lastStats.scr / secs).toFixed(0)}, ${lastStats.avgMs} ms, ${lastStats.reused} same, ${lastStats.busy} busy, ${lastStats.gl ? "gpu" : "2d"} ${lastStats.glMs || "-"}/${lastStats.d2Ms || "-"} ms)`; }, 300);
+        };
+        comp.postMessage({ type: "start", w: canvas.width, h: canvas.height, fps, screen: readable, writable: gen.writable }, [readable, gen.writable]);
+        return gen;
+      } catch (e) {
+        console.warn("Recorder worker unavailable, drawing on the page instead", e);
+        stopComp();
+        return null;
+      }
+    }
+    function stopComp() {
+      if (comp) {
+        const w = comp;
+        w.postMessage({ type: "stop" });
+        setTimeout(() => w.terminate(), 1500);
+      }
+      if (compTrack) compTrack.stop();
+      comp = null; compTrack = null; compBusy = false;
+    }
+
     function drawPlaceholder() {
       const W = canvas.width, H = canvas.height;
       const gr = g.createLinearGradient(0, 0, W, H);
@@ -442,8 +680,9 @@ const ScreenRecorder = (() => {
       g.stroke();
     }
 
-    function draw() {
+    function draw(now) {
       if (destroyed) return;
+      if (voice && now - levelAt > 100) { levelAt = now; voice.level(); }
       // Screen only while hidden: the recorder takes the screen directly, the preview can rest.
       if (rec && st.mode === "screen" && document.hidden) return;
       const W = canvas.width, H = canvas.height;
@@ -451,6 +690,12 @@ const ScreenRecorder = (() => {
         const c = camImage();
         if (c) drawCam(c, 0, 0, W, H, false); else drawPlaceholder();
       } else {
+        if (comp) {
+          // The worker draws the recording; here we only send it the camera bubble. While the tab
+          // is hidden nobody sees this preview, so skip it.
+          compCam();
+          if (document.hidden) { if (pip && st.camOn) drawFloat(camImage()); return; }
+        }
         if (scrSrc && scrSrc.poll) scrSrc.poll();
         if (scrSrc && scrSrc.img && scrSrc.w) {
           const s = Math.min(W / scrSrc.w, H / scrSrc.h);
@@ -459,9 +704,90 @@ const ScreenRecorder = (() => {
           g.drawImage(scrSrc.img, (W - dw) / 2, (H - dh) / 2, dw, dh);
           if (Math.abs(canvas.width / canvas.height - scrSrc.w / scrSrc.h) > 0.01 && !rec) fitCanvas();
         } else drawPlaceholder();
-        if (st.mode === "both" && st.camOn) drawBubble(camImage());
+        if (st.mode === "both" && st.camOn) {
+          const c = camImage();
+          if (pip) drawFloat(c);
+          // Always draw the bubble into the video: Chrome leaves its own floating (picture-in-picture)
+          // windows out of screen recordings, so the floating camera is only a preview for you.
+          drawBubble(c);
+        }
       }
       if (analyser && !document.hidden) meter();
+      if (genWriter && rec && rec.state === "recording") pushFrame(now);
+    }
+    function pushFrame(now) {
+      // Skip a frame rather than queue them up when the encoder is busy (queued frames eat memory).
+      if (genWriter.desiredSize !== null && genWriter.desiredSize <= 0) return;
+      let vf;
+      try { vf = new VideoFrame(canvas, { timestamp: Math.round(now * 1000) }); } catch (e) { return; }
+      genWriter.write(vf).catch(() => {});
+    }
+
+    // ---------- Floating camera (Document Picture-in-Picture, Chrome and Edge) ----------
+
+    function surface() {
+      const t = screen && screen.getVideoTracks()[0];
+      try { return (t && t.getSettings().displaySurface) || ""; } catch (e) { return ""; }
+    }
+    function updateFloatBar() {
+      if (!pipBar) return;
+      const on = !!rec && rec.state !== "inactive", paused = on && rec.state === "paused";
+      pipBar.hidden = !on;
+      if (!on) return;
+      pipBar.classList.toggle("paused", paused);
+      pipBar.querySelector(".t").textContent = fmt(elapsed());
+      pipBar.querySelector(".p").textContent = paused ? "Resume" : "Pause";
+    }
+    function drawFloat(c) {
+      if (!pipCanvas) return;
+      const W = pipCanvas.width, H = pipCanvas.height;
+      if (c) drawCam(c, 0, 0, W, H, true, pipG);
+      else { pipG.fillStyle = "#1f2937"; pipG.fillRect(0, 0, W, H); }
+    }
+    async function openFloat() {
+      if (!canFloat) return;
+      if (pip) { pip.close(); return; }
+      let win;
+      try {
+        win = await documentPictureInPicture.requestWindow({ width: 260, height: 260 });
+      } catch (e) {
+        console.warn(e);
+        hint("This browser couldn't open the floating camera window.");
+        return;
+      }
+      if (destroyed) { win.close(); return; }
+      const d = win.document;
+      d.title = "Your camera";
+      const style = d.createElement("style");
+      style.textContent = "html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,sans-serif}canvas{display:block;width:100vw;height:100vh}"
+        + ".bar{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:4px 6px 4px 10px;border-radius:999px;background:rgba(17,24,39,.82);color:#fff;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}"
+        + ".bar[hidden]{display:none}.dot{width:9px;height:9px;border-radius:50%;background:#ef4444;animation:b 1.2s infinite}.paused .dot{background:#f59e0b;animation:none}@keyframes b{50%{opacity:.3}}"
+        + ".bar button{border:0;border-radius:999px;padding:4px 9px;font:inherit;font-size:12px;cursor:pointer;background:rgba(255,255,255,.16);color:#fff}.bar button.stop{background:#ef4444}";
+      d.head.append(style);
+      pipCanvas = d.createElement("canvas");
+      pipG = pipCanvas.getContext("2d", { alpha: false });
+      const bar = d.createElement("div");
+      bar.className = "bar";
+      bar.hidden = true;
+      bar.innerHTML = '<span class="dot"></span><span class="t">0:00</span><button class="p" type="button">Pause</button><button class="stop" type="button">Stop</button>';
+      bar.querySelector(".p").addEventListener("click", togglePause);
+      bar.querySelector(".stop").addEventListener("click", stopRecording);
+      d.body.append(pipCanvas, bar);
+      pipBar = bar;
+      // The floating window stays visible while the page tab is hidden, so its own timer is not throttled.
+      win.setInterval(updateFloatBar, 250);
+      const size = () => {
+        const r = win.devicePixelRatio || 1;
+        pipCanvas.width = Math.max(2, Math.round(win.innerWidth * r));
+        pipCanvas.height = Math.max(2, Math.round(win.innerHeight * r));
+      };
+      size();
+      win.addEventListener("resize", size);
+      win.addEventListener("pagehide", () => { pip = null; pipCanvas = null; pipG = null; pipBar = null; fitCanvas(); updateUi(); });
+      pip = win;
+      fitCanvas();
+      updateUi();
+      hint("Your camera is floating on top of every app so you can see yourself while you record. Drag it where you like. The video gets your camera in the bubble you placed here.");
     }
 
     // ---------- Devices ----------
@@ -484,7 +810,7 @@ const ScreenRecorder = (() => {
     async function startCam() {
       stopCam();
       if (!canCamera || !st.camOn || st.mode === "screen") return;
-      const big = st.quality === "1080";
+      const big = st.quality !== "720";
       const portrait = st.mode === "camera" && matchMedia("(orientation: portrait)").matches && matchMedia("(pointer: coarse)").matches;
       const id = $("srCam").value;
       const video = {
@@ -501,7 +827,7 @@ const ScreenRecorder = (() => {
         return;
       }
       if (destroyed) { cam.getTracks().forEach((t) => t.stop()); return; }
-      camSrc = Source(cam.getVideoTracks()[0], holder);
+      camSrc = Source(cam.getVideoTracks()[0], holder, () => clock.kick());
       listDevices();
       waitSize(camSrc);
     }
@@ -515,12 +841,53 @@ const ScreenRecorder = (() => {
       const t = setInterval(() => { if (src.poll) src.poll(); if (src.w || ++n > 50) { clearInterval(t); fitCanvas(); } }, 100);
     }
 
+    function audioCtx() {
+      if (!ac) {
+        try { ac = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000 }); }
+        catch (e) { ac = new (window.AudioContext || window.webkitAudioContext)(); }
+      }
+      if (ac.state === "suspended") ac.resume().catch(() => {});
+      return ac;
+    }
+
+    /**
+     * The microphone path: the browser's own noise removal and volume control (what Meet and
+     * Loom-style recorders use), plus a low-rumble cut. No extra compressor or limiter: squeezing
+     * loud syllables made a crackly "khich" sound.
+     */
+    function VoiceChain(ctx, stream) {
+      const src = ctx.createMediaStreamSource(stream);
+      const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 80; hp.Q.value = 0.7;
+      const out = ctx.createMediaStreamDestination();
+      out.channelCount = 1;
+      src.connect(hp); hp.connect(out);
+      return {
+        out: hp,
+        track: out.stream.getAudioTracks()[0],
+        level() {},
+        close() {
+          try { src.disconnect(); } catch (e) { /* gone */ }
+          out.stream.getTracks().forEach((t) => t.stop());
+        },
+      };
+    }
+
     async function startMic() {
       stopMic();
       if (!canCamera || !st.mic) return;
       const id = $("srMic").value;
+      const clean = st.voice === "clean";
       try {
-        mic = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: id ? { exact: id } : undefined, echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
+        mic = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            deviceId: id ? { exact: id } : undefined,
+            // Browser noise removal and volume control on (clean, steady voice, like the reference video).
+            // Echo cancelling cuts words, so only when asked.
+            echoCancellation: clean, noiseSuppression: true, autoGainControl: true,
+            channelCount: { ideal: 1 }, sampleRate: { ideal: 48000 }, sampleSize: { ideal: 16 },
+          },
+          video: false,
+        });
       } catch (e) {
         console.warn(e);
         hint("Microphone is off: the browser didn't allow it.");
@@ -528,16 +895,19 @@ const ScreenRecorder = (() => {
       }
       if (destroyed) { mic.getTracks().forEach((t) => t.stop()); return; }
       try {
-        ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-        if (ac.state === "suspended") ac.resume().catch(() => {});
-        micNode = ac.createMediaStreamSource(mic);
-        analyser = ac.createAnalyser(); analyser.fftSize = 512;
-        micNode.connect(analyser);
-      } catch (e) { analyser = null; }
+        const ctx = audioCtx();
+        voice = VoiceChain(ctx, mic);
+        analyser = ctx.createAnalyser(); analyser.fftSize = 512;
+        voice.out.connect(analyser);
+      } catch (e) { console.warn(e); voice = null; analyser = null; }
       listDevices();
+      const label = (mic.getAudioTracks()[0] || {}).label || "";
+      if (/hands-?free|headset|bluetooth|airpods|buds|\bbt\b/i.test(label)) {
+        hint("Tip: Bluetooth earphone mics sound like a phone call. For a clearer voice, pick your laptop or a wired mic in the Microphone list.");
+      }
     }
     function stopMic() {
-      if (micNode) { try { micNode.disconnect(); } catch (e) { /* gone */ } }
+      if (voice) { voice.close(); voice = null; }
       if (mic) mic.getTracks().forEach((t) => t.stop());
       mic = null; micNode = null; analyser = null;
       $("srMeter").style.width = "0";
@@ -552,11 +922,11 @@ const ScreenRecorder = (() => {
 
     async function pickScreen() {
       if (!canScreen) return false;
-      const big = st.quality === "1080";
+      const [qw, qh] = qsize(st.quality);
       let s;
       try {
         s = await navigator.mediaDevices.getDisplayMedia({
-          video: { width: { ideal: big ? 1920 : 1280, max: big ? 1920 : 1280 }, height: { ideal: big ? 1080 : 720, max: big ? 1080 : 720 }, frameRate: { ideal: Number(st.fps), max: Number(st.fps) }, cursor: "always" },
+          video: { width: { ideal: qw, max: qw }, height: { ideal: qh, max: qh }, frameRate: { ideal: Number(st.fps), max: Number(st.fps) }, cursor: "always" },
           audio: st.sys ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false } : false,
           selfBrowserSurface: "exclude", surfaceSwitching: "include", systemAudio: "include",
         });
@@ -574,7 +944,7 @@ const ScreenRecorder = (() => {
         if (screen !== s) return;
         if (rec) stopRecording(); else { stopScreen(); updateUi(); }
       });
-      scrSrc = Source(vt, holder);
+      scrSrc = Source(vt, holder, () => clock.kick());
       waitSize(scrSrc);
       updateUi();
       return true;
@@ -588,24 +958,26 @@ const ScreenRecorder = (() => {
     // ---------- Recording ----------
 
     function audioTrack() {
-      const ins = [];
-      if (mic && st.mic) ins.push(mic);
-      if (screen && st.sys && st.mode !== "camera" && screen.getAudioTracks().length) ins.push(new MediaStream(screen.getAudioTracks()));
-      if (!ins.length) return null;
-      if (ins.length === 1) return ins[0].getAudioTracks()[0];
-      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-      mixDest = ac.createMediaStreamDestination();
-      for (const s of ins) ac.createMediaStreamSource(s).connect(mixDest);
+      const sys = screen && st.sys && st.mode !== "camera" && screen.getAudioTracks().length ? new MediaStream(screen.getAudioTracks()) : null;
+      const useMic = mic && st.mic;
+      if (!useMic && !sys) return null;
+      if (useMic && !voice) return mic.getAudioTracks()[0];          // no Web Audio: raw mic
+      if (!sys) return voice.track;
+      const ctx = audioCtx();
+      mixDest = ctx.createMediaStreamDestination();
+      if (useMic) voice.out.connect(mixDest);
+      ctx.createMediaStreamSource(sys).connect(mixDest);
       return mixDest.stream.getAudioTracks()[0];
     }
 
     async function begin() {
       if (!canRecord) return;
-      if (ac && ac.state === "suspended") ac.resume().catch(() => {});
+      if (ac && ac.state === "suspended") await ac.resume().catch(() => {});
       if (st.mode !== "camera" && !screen) { if (!(await pickScreen())) return; }
       if (st.mode !== "screen" && st.camOn && !cam) await startCam();
       if (st.mode === "camera" && !cam) { hint("Turn on the camera to record it."); return; }
       if (st.mic && !mic) await startMic();
+      if (ac && ac.state === "suspended") await ac.resume().catch(() => {});
       fitCanvas();
       if (st.countdown) {
         $("srRec").disabled = true;
@@ -627,15 +999,30 @@ const ScreenRecorder = (() => {
     function startRecording() {
       mime = pickMime(st.format);
       const fps = Number(st.fps);
-      const big = st.quality === "1080";
       let video;
       if (st.mode === "screen") video = screen.getVideoTracks()[0];
-      else { capture = canvas.captureStream(fps); video = capture.getVideoTracks()[0]; }
+      else {
+        // Chrome and Edge: we hand each drawn picture to the recorder ourselves (a track generator).
+        // canvas.captureStream slows to ~10 fps, or stops, once this tab is in the background,
+        // which is exactly when people record another window.
+        const wgen = st.mode === "both" ? startComp(fps) : null;
+        if (wgen) { capture = new MediaStream([wgen]); video = wgen; }
+        else if (typeof MediaStreamTrackGenerator !== "undefined" && typeof VideoFrame !== "undefined") {
+          try {
+            const gen = new MediaStreamTrackGenerator({ kind: "video" });
+            genWriter = gen.writable.getWriter();
+            capture = new MediaStream([gen]); video = gen;
+          } catch (e) { genWriter = null; capture = null; }
+        }
+        if (!capture) { capture = canvas.captureStream(fps); video = capture.getVideoTracks()[0]; }
+        if ("contentHint" in video) video.contentHint = "detail";   // keep text sharp, even when scrolling
+      }
       const a = audioTrack();
       const stream = new MediaStream(a ? [video, a] : [video]);
-      const bits = (big ? 6e6 : 3.5e6) * (fps === 60 ? 1.5 : 1);
+      // About what the Snipping Tool uses: ~0.13 bits per pixel per frame (3200x2000 at 30 fps = 25 Mbps).
+      const bits = Math.round(Math.max(4e6, Math.min(40e6, canvas.width * canvas.height * fps * 0.13 * (fps === 60 ? 0.75 : 1))));
       try {
-        rec = new MediaRecorder(stream, { mimeType: mime || undefined, videoBitsPerSecond: bits, audioBitsPerSecond: 128000 });
+        rec = new MediaRecorder(stream, { mimeType: mime || undefined, videoBitsPerSecond: bits, audioBitsPerSecond: 192000 });
       } catch (e) {
         console.warn(e);
         rec = new MediaRecorder(stream);
@@ -674,8 +1061,10 @@ const ScreenRecorder = (() => {
     async function finish() {
       const ms = elapsed();
       clearInterval(timeTimer);
+      stopComp();
+      if (genWriter) { genWriter.close().catch(() => {}); genWriter = null; }
       if (capture) { capture.getTracks().forEach((t) => t.stop()); capture = null; }
-      if (mixDest) { mixDest.stream.getTracks().forEach((t) => t.stop()); mixDest = null; }
+      if (mixDest) { if (voice) { try { voice.out.disconnect(mixDest); } catch (e) { /* gone */ } } mixDest.stream.getTracks().forEach((t) => t.stop()); mixDest = null; }
       rec = null;
       if (destroyed) return;
       const type = mime.split(";")[0] || "video/webm";
@@ -751,6 +1140,10 @@ const ScreenRecorder = (() => {
       $("srPause").innerHTML = paused ? `${ICON.play}<span>Resume</span>` : `${ICON.pause}<span>Pause</span>`;
       if (!recording) $("srTime").textContent = "";
       $("srBubbleOpts").hidden = st.mode !== "both";
+      $("srFloat").hidden = !canFloat || st.mode !== "both" || !st.camOn;
+      updateFloatBar();
+      $("srFloat").classList.toggle("active", !!pip);
+      $("srFloat").querySelector("span").textContent = pip ? "Hide floating camera" : "Floating camera";
       root.querySelectorAll(".sr-side input, .sr-side select, .sr-seg[data-seg=quality] button, .sr-seg[data-seg=fps] button, .sr-seg[data-seg=format] button, .sr-mode")
         .forEach((el) => {
           const live = el.closest(".sr-seg[data-seg=shape], .sr-seg[data-seg=size], .sr-seg[data-seg=preset]") || /^sr(Smooth|Light|Warm|Slim|Eyes|Bg|BgColor|Hair|Glasses|Mirror)$/.test(el.id);
@@ -767,6 +1160,7 @@ const ScreenRecorder = (() => {
       st.mode = m; persist();
       if (m === "screen") stopCam(); else if (st.camOn && !cam) startCam();
       if (m === "camera") stopScreen();
+      if (m !== "both" && pip) pip.close();
       fitCanvas(); updateUi(); listDevices();
       hint(m === "camera" ? "Records just your camera, with filters. Great on phones." : "");
     }
@@ -803,7 +1197,7 @@ const ScreenRecorder = (() => {
         if (name === "quality" || name === "fps") {
           clock.setFps(Number(st.fps));
           if (cam) startCam();
-          if (screen) { const t = screen.getVideoTracks()[0]; const big = st.quality === "1080"; t.applyConstraints({ width: { max: big ? 1920 : 1280 }, height: { max: big ? 1080 : 720 }, frameRate: { max: Number(st.fps) } }).catch(() => {}); }
+          if (screen) { const t = screen.getVideoTracks()[0]; const [qw, qh] = qsize(st.quality); t.applyConstraints({ width: { max: qw }, height: { max: qh }, frameRate: { max: Number(st.fps) } }).catch(() => {}); }
           setTimeout(fitCanvas, 300);
         }
         return;
@@ -844,8 +1238,10 @@ const ScreenRecorder = (() => {
     $("srMicOn").addEventListener("change", (e) => { st.mic = e.target.checked; persist(); if (st.mic) startMic(); else stopMic(); });
     $("srCam").addEventListener("change", () => { if (st.camOn) startCam(); });
     $("srMic").addEventListener("change", () => { if (st.mic) startMic(); });
+    $("srVoice").addEventListener("change", (e) => { st.voice = e.target.value; persist(); if (st.mic) startMic(); });
     $("srFlip").addEventListener("click", () => { st.facing = st.facing === "user" ? "environment" : "user"; $("srCam").value = ""; st.mirror = st.facing === "user"; $("srMirror").checked = st.mirror; startCam(); });
     $("srPick").addEventListener("click", () => pickScreen());
+    $("srFloat").addEventListener("click", openFloat);
     $("srRec").addEventListener("click", () => begin());
     $("srPause").addEventListener("click", togglePause);
     $("srStop").addEventListener("click", stopRecording);
@@ -915,6 +1311,8 @@ const ScreenRecorder = (() => {
       if (abort) abort.abort();
       if (rec && rec.state !== "inactive") { try { rec.stop(); } catch (e) { /* stopped */ } }
       clock.stop();
+      if (pip) { try { pip.close(); } catch (e) { /* closed */ } }
+      stopComp();
       stopScreen(); stopCam(); stopMic();
       if (capture) capture.getTracks().forEach((t) => t.stop());
       if (ac) ac.close().catch(() => {});
@@ -932,7 +1330,7 @@ const ScreenRecorder = (() => {
         mode: st.mode, canvas: [canvas.width, canvas.height], recording: !!rec, state: rec && rec.state, bytes, mime,
         cam: camSrc ? [camSrc.w, camSrc.h, camSrc.frames] : null, screen: scrSrc ? [scrSrc.w, scrSrc.h, scrSrc.frames] : null,
         fx: fx.debug(), status: fx.status, result: result ? { size: result.blob.size, name: result.name, ms: result.ms, type: result.blob.type } : null,
-        bubble: bubbleRect(),
+        bubble: bubbleRect(), worker: !!comp, stats: lastStats,
       }),
       result: () => result,
       fx,
