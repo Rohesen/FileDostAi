@@ -645,9 +645,6 @@ onmessage = (e) => {
           if (!t) return;
           lastStats = { ...t, avgMs: t.ticks ? +(t.ms / t.ticks).toFixed(1) : 0 };
           console.info("FileDost recorder stats", lastStats);
-          // Short speed note under the result (helps us tune slow laptops).
-          const secs = Math.max(1, elapsed() / 1000);
-          setTimeout(() => { $("srInfo").textContent += `  ·  Speed: ${(lastStats.written / secs).toFixed(0)} fps (screen ${(lastStats.scr / secs).toFixed(0)}, ${lastStats.avgMs} ms, ${lastStats.reused} same, ${lastStats.busy} busy, ${lastStats.gl ? "gpu" : "2d"} ${lastStats.glMs || "-"}/${lastStats.d2Ms || "-"} ms)`; }, 300);
         };
         comp.postMessage({ type: "start", w: canvas.width, h: canvas.height, fps, screen: readable, writable: gen.writable }, [readable, gen.writable]);
         return gen;
