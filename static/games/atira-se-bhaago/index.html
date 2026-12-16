@@ -58,6 +58,7 @@ canvas{display:block;width:100%;height:auto}
 @media (hover:hover) and (pointer:fine){#ev .opts kbd{display:block}}
 #ev .bar{height:6px;background:#0002;border-radius:4px;margin-top:8px;overflow:hidden}
 #ev .bar i{display:block;height:100%;width:100%;background:var(--pink);transform-origin:left;will-change:transform}
+#cap{position:absolute;left:50%;top:calc(9% + 4px);transform:translateX(-50%);max-width:min(520px,92%);background:#120f33e6;color:#fff;border:1px solid #ffffff30;padding:6px 12px;border-radius:12px;font-size:14px;line-height:1.3;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;z-index:6}#cap b{display:block;font-size:11px;color:#ffd166;font-weight:700;letter-spacing:.3px}#cap.low{top:auto;bottom:52px}
 #toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--hl);color:#120f33;font-weight:700;padding:6px 14px;border-radius:12px;font-size:14px;max-width:92%;text-align:center;transition:opacity .3s;opacity:0;pointer-events:none}
 #pauseOv{position:absolute;inset:0;display:grid;place-items:center;background:#0b0926c0;z-index:6}
 #pauseOv div{text-align:center}
@@ -77,6 +78,7 @@ canvas{display:block;width:100%;height:auto}
   <canvas id="cv"></canvas>
   <div id="ev" class="hide"></div>
   <div id="pauseOv" class="hide"><div><h2 data-t="paused"></h2><button class="go" id="resumeBtn"></button></div></div>
+  <div id="cap" aria-live="polite"></div>
   <div id="toast" role="status" aria-live="polite"></div>
 </div>
 <div class="ctl"><button id="bJump"></button><button id="bDuck"></button></div>
@@ -151,7 +153,7 @@ const T={
  how:[[['Jump','tap / Space / ↑. Hawa mein dobara = double jump. Lamba dabao = ooncha jump'],['Duck','↓ / neeche swipe / Duck button. Hawa mein duck = seedha neeche'],['Kudo','ERP error box, PDF stack, hall ticket ka gaddha'],['Jhuko','Boss ping, quiz plane'],['Collect','hare data points (ek bhi na chhoote toh x2, x3 streak), chai, boost, dahi-cheeni'],['Pop-ups','jawab tap karo ya 1 / 2 / 3 dabao. P = pause']],
       [['Jump','tap / Space / ↑. Again in the air = double jump. Hold = higher jump'],['Duck','↓ / swipe down / Duck button. Duck in the air = drop fast'],['Jump over','portal error boxes, PDF stacks, missing hall ticket pits'],['Duck under','boss pings, quiz planes'],['Collect','green data points (miss none for an x2, x3 streak), chai, boost, lucky curd bowl'],['Pop-ups','tap an answer or press 1 / 2 / 3. P = pause']]],
  teams:[['BITS WILP DSE','BITS (other)','Working Pro','Student','Public'],['BITS WILP DSE','BITS (other)','Working Pro','Student','Public']],
- foot:['Fan-made by Raj (BITS WILP M.Tech DSE). Koi asli professor, boss ya portal is game mein harm nahi hua. Music bhi isi browser mein banta hai.','Fan-made by Raj (BITS WILP M.Tech DSE). No real professor, boss or portal was harmed. The music is made live in your browser.'],
+ foot:['Fan-made by Raj (BITS WILP M.Tech DSE). Koi asli professor, boss ya portal is game mein harm nahi hua. Awaazein AI stock voices hain, asli teachers ki nahi. Music bhi isi browser mein banta hai.','Fan-made by Raj (BITS WILP M.Tech DSE). No real professor, boss or portal was harmed. The voices are AI stock voices, not the real teachers. The music is made live in your browser.'],
  sem:[['Sem 2','Sem 3','Sem 4: Dissertation','Convocation','PhD??'],['Semester 2','Semester 3','Sem 4: Dissertation','Graduation','PhD??']],
  unlocked:['unlocked!','unlocked!'],
  lossL:['training loss','training loss'],
@@ -167,7 +169,7 @@ const T={
  sleepOpts:[['Chai pi lo','5 min aur…'],['Drink chai','5 more mins…']],
  right:['Sahi! +250, 4 sec shield','Correct! +250, 4 sec shield'],
  wrong:['Galat! Sahi tha: ','Wrong! It was: '],
- pollOk:['"Thanks for making it interactive!" +80','"Thanks for making it interactive!" +80'],
+ pollOk:['Interactive student +80','Interactive student +80'],
  bossOk:['Boss khush +100','Boss is happy +100'],
  bossCaught:['Boss ne dekh liya','Boss noticed'],
  bossSafe:['Bach gaye +40','Got away with it +40'],
@@ -264,8 +266,22 @@ function musicStep(s,t0){const bar=(s>>4)%4,i=s%16,ch=CH[bar],m=AU.mus,lv=stageN
  const ln=LEAD[s%32];if(ln&&((s>>5)%2===1||lv>=2))tone(N(ln),t0,.16,'square',.12,m);
  if(lv>=1&&i%8===6)noise(t0,.06,.25,3000,m)}
 function musicSched(){const c=AU.ctx;if(!c)return;if(AU.nx<c.currentTime)AU.nx=c.currentTime+.03;const spb=60/(128*AU.tempo)/4;while(AU.nx<c.currentTime+.12){musicStep(AU.st++,AU.nx);AU.nx+=spb}}
-function musicStart(reset){auInit();if(!AU.ctx)return;AU.ctx.resume&&AU.ctx.resume();if(reset)AU.st=0;AU.nx=AU.ctx.currentTime+.05;clearInterval(AU.timer);AU.timer=setInterval(musicSched,25)}
+function musicStart(reset){auInit();if(!AU.ctx)return;voLoad();AU.ctx.resume&&AU.ctx.resume();if(reset)AU.st=0;AU.nx=AU.ctx.currentTime+.05;clearInterval(AU.timer);AU.timer=setInterval(musicSched,25)}
 function musicStop(){clearInterval(AU.timer);AU.timer=null}
+/* voice lines: AI stock voices (not the real teachers), captions shown too */
+const VO_BASE=location.pathname.indexOf('/static/games/')===0?'voice/':(location.protocol==='file:'?'voice/':'/static/games/atira-se-bhaago/voice/');
+const VO={buf:{},busy:0,last:0,loaded:0,lines:{
+ sir_interactive:{who:['Data Mgmt Sir','Data Mgmt Sir'],txt:'Thanks for making the class interactive!'},
+ sir_audible:{who:['Data Mgmt Sir','Data Mgmt Sir'],txt:'Hello? Am I audible? Can everyone see my screen?'},
+ maam_categorical:{who:['ML Ma\'am','ML Ma\'am'],txt:'So, you understand what is categorical data... Maha?'},
+ maam_correct:{who:['ML Ma\'am','ML Ma\'am'],txt:'Correct! Very good... Maha.'},
+ boss:{who:['Manager','Manager'],txt:'Hey, quick call? Just five minutes.'},
+ atira:{who:['Atira','Atira'],txt:'Your loss... is mine!'}}};
+function voLoad(){if(VO.loaded||!AU.ctx)return;VO.loaded=1;for(const k in VO.lines)fetch(VO_BASE+k+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((ok,no)=>AU.ctx.decodeAudioData(b,ok,no))).then(d=>{const a=d.getChannelData(0);let i=0;while(i<a.length&&Math.abs(a[i])<.02)i++;d.off=Math.max(0,i/d.sampleRate-.08);VO.buf[k]=d}).catch(()=>{})}
+function caption(who,txt,low){const e=$('#cap');e.innerHTML='<b>'+esc(who)+'</b>'+esc(txt);e.classList.toggle('low',!!low);e.style.opacity=1;clearTimeout(caption.t);caption.t=setTimeout(()=>e.style.opacity=0,2600)}
+function say(k,o){o=o||{};const L=VO.lines[k];if(!L)return;const now=performance.now();if(VO.busy>now||(!o.force&&now-VO.last<(o.gap||5000)))return false;VO.last=now;const lo=lang==='en'?1:0;caption(L.who[lo],L.txt,o.low);
+ const b=VO.buf[k];if(!b||!AU.ctx||!AU.on){VO.busy=now+1800;return true}
+ try{const c=AU.ctx,src=c.createBufferSource(),g=c.createGain();g.gain.value=1.15;src.buffer=b;src.connect(g);g.connect(AU.master);AU.mus.gain.setTargetAtTime(.05,c.currentTime,.05);src.onended=()=>{AU.mus.gain.setTargetAtTime(.16,c.currentTime,.2)};src.start(0,b.off||0);const du=b.duration-(b.off||0);VO.busy=now+du*1000;clearTimeout(caption.t);caption.t=setTimeout(()=>$('#cap').style.opacity=0,du*1000+500)}catch(e){}return true}
 function musicDuck(on){if(!AU.ctx)return;AU.lp.frequency.setTargetAtTime(on?900:9000,AU.ctx.currentTime,.08)}
 const SFX={
  jump(){const t=AU.ctx.currentTime;tone(420,t,.12,'square',.35,AU.sfx,820)},
@@ -382,20 +398,20 @@ const pick=a=>a[Math.random()*a.length|0];
 function nextQuiz(){if(!quizBag.length)quizBag=shuffle(QUIZ.slice());return quizBag.pop()}
 function startEvent(){if(!evBag.length)evBag=shuffle(['quiz','quiz','poll','ping','sleep']);const kind=evBag.pop();let head,opts;const L=lang==='en'?1:0;
  const who=k=>`<div class="who"><i></i>${esc(t(k))}</div>`;
- if(kind==='quiz'){const q=nextQuiz(),ok=q[2+L],no=q[4+L];opts=Math.random()<.5?[ok,no]:[no,ok];evOn={kind,ans:ok,dur:6.5,t:6.5};head=who('quizWho')+`<div class="q">${esc(q[L])}</div>`}
+ if(kind==='quiz'){const q=nextQuiz(),ok=q[2+L],no=q[4+L];opts=Math.random()<.5?[ok,no]:[no,ok];evOn={kind,ans:ok,dur:6.5,t:6.5};head=who('quizWho')+`<div class="q">${esc(q[L])}</div>`;if(Math.random()<.4)say('maam_categorical',{low:1})}
  else if(kind==='poll'){evOn={kind,dur:3.5,t:3.5};opts=t('pollOpts');head=who('pollWho')+`<div class="q">${esc(pick(t('polls')))}</div>`}
- else if(kind==='ping'){evOn={kind,dur:3.2,t:3.2};opts=t('pingOpts');head=who('pingWho')+`<div class="q">${esc(pick(t('pings')))}</div>`}
+ else if(kind==='ping'){evOn={kind,dur:3.2,t:3.2};opts=t('pingOpts');head=who('pingWho')+`<div class="q">${esc(pick(t('pings')))}</div>`;say('boss',{low:1})}
  else{evOn={kind,dur:3.2,t:3.2};opts=t('sleepOpts');head=who('sleepWho')+`<div class="q">${esc(t('sleepQ'))}</div>`}
  const box=$('#ev');box.innerHTML=head+`<div class="opts">${opts.map((o,i)=>`<button data-i="${i}" data-a="${esc(o)}"><kbd>${i+1}</kbd>${esc(o)}</button>`).join('')}</div><div class="bar"><i id="evb"></i></div>`;box.classList.remove('hide');evOn.bar=$('#evb');
  slow=kind==='quiz'?.35:.6;musicDuck(1);sfx('pop')}
 $('#ev').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||!evOn||st!=='run')return;const a=b.dataset.a,k=evOn.kind;
- if(k==='quiz'){stats.quizT++;if(a===evOn.ans){stats.quiz++;add(250,t('right'));shieldT=4;dl=Math.max(0,dl-.05);sfx('right')}else{hurtSoft();toast(t('wrong')+evOn.ans);sfx('wrong')}}
- else if(k==='poll'){stats.poll++;add(80,t('pollOk'));sfx('coin',3)}
+ if(k==='quiz'){stats.quizT++;if(a===evOn.ans){stats.quiz++;add(250,t('right'));shieldT=4;dl=Math.max(0,dl-.05);sfx('right');say('maam_correct',{force:1})}else{hurtSoft();toast(t('wrong')+evOn.ans);sfx('wrong')}}
+ else if(k==='poll'){stats.poll++;add(80,t('pollOk'));sfx('coin',3);say('sir_interactive',{force:1})}
  else if(k==='ping'){if(b.dataset.i==='0'){stats.ping++;add(100,t('bossOk'));sfx('coin',1)}else if(Math.random()<.5){lastCause='ping';hurtSoft();toast(t('bossCaught'));sfx('wrong')}else{add(40,t('bossSafe'))}}
  else{if(b.dataset.i==='0'){add(60,t('awake'));dl=Math.max(0,dl-.1);sfx('power')}else{sleepT=5;toast(t('dozing'));sfx('snore')}}
  endEvent()});
 function endEvent(){evOn=null;$('#ev').classList.add('hide');slow=1;evT=10+Math.random()*7;musicDuck(0)}
-function evTimeout(){const k=evOn.kind;if(k==='quiz'){stats.quizT++;toast(t('timeQuiz'));dl=Math.min(1,dl+.15);sfx('wrong')}else if(k==='poll')toast(t('timePoll'));else if(k==='ping'){lastCause='ping';hurtSoft();toast(t('timePing'));sfx('wrong')}else{sleepT=5;toast(t('dozing'));sfx('snore')}endEvent()}
+function evTimeout(){const k=evOn.kind;if(k==='quiz'){stats.quizT++;toast(t('timeQuiz'));dl=Math.min(1,dl+.15);sfx('wrong')}else if(k==='poll'){toast(t('timePoll'));say('sir_audible',{force:1})}else if(k==='ping'){lastCause='ping';hurtSoft();toast(t('timePing'));sfx('wrong')}else{sleepT=5;toast(t('dozing'));sfx('snore')}endEvent()}
 
 /* scoring */
 function add(n,msg){score+=n;if(msg)toast(msg)}
@@ -441,6 +457,7 @@ function update(dt){
  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=900*dt;p.l-=dt}parts=parts.filter(p=>p.l>0);
  if(st==='dying'){dieT-=dt;if(dieT<=0)gameOver();return}
  if(st!=='run')return;
+ if(dl>.6&&!VO.hi&&performance.now()-(VO.at||0)>25000){if(say('atira',{gap:1500})){VO.hi=1;VO.at=performance.now()}}else if(dl<.5)VO.hi=0;
  if(dl>.6){beatT-=dt;if(beatT<=0){sfx('beat');beatT=1.1-dl*.5}}else beatT=0;
  if(evOn){evOn.t-=dt;if(evOn.bar)evOn.bar.style.transform=`scaleX(${Math.max(0,evOn.t/evOn.dur)})`;if(evOn.t<=0)evTimeout()}else{evT-=dt;if(evT<=0&&rt>8)startEvent()}}
 
@@ -600,7 +617,7 @@ function begin(){me.name=cleanName($('#nm').value);me.team=$('#tm').value;store.
  reset();st='run';runStart=performance.now();lastT=performance.now();musicStart(true);requestAnimationFrame(loop)}
 $('#goBtn').onclick=begin;
 let lastRun=null;
-function die(){if(st!=='run')return;st='dying';dieT=.8;evOn=null;$('#ev').classList.add('hide');slow=1;musicStop();musicDuck(0);P.held=0;if(!RM)shake=.5;sfx('over')}
+function die(){if(st!=='run')return;$('#cap').style.opacity=0;st='dying';dieT=.8;evOn=null;$('#ev').classList.add('hide');slow=1;musicStop();musicDuck(0);P.held=0;if(!RM)shake=.5;sfx('over')}
 function gameOver(){st='over';pBtn.classList.add('hide');draw();
  const s=Math.floor(score),dur=Math.max(3,Math.round((performance.now()-runStart)/1000)),played=Math.round(rt);const nb=s>best;if(nb){best=s;store.set('dd-best',String(s))}
  let hist=[];try{hist=JSON.parse(store.get('dd-hist','[]'))}catch(e){}hist.push({n:me.name,s,d:Date.now()});hist=hist.sort((a,b)=>b.s-a.s).slice(0,10);store.set('dd-hist',JSON.stringify(hist));
