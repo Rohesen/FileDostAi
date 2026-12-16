@@ -1045,6 +1045,26 @@ async def manifest():
     return Response(body, media_type="application/manifest+json")
 
 
+# Deadline Daud: a small browser game (static/games/deadline-daud). It runs fully in the browser;
+# only its optional leaderboard talks to Supabase, straight from the browser. Set SUPABASE_URL
+# (https://<project>.supabase.co) and SUPABASE_ANON_KEY to switch the leaderboard on; without them
+# the game keeps scores on the player's device. This page alone may connect to that one address.
+_GAME_FILE = os.path.join(STATIC_DIR, "games", "deadline-daud", "index.html")
+_SUPABASE_URL_RE = re.compile(r"^https://[a-z0-9-]+\.supabase\.co$")
+
+
+@app.api_route("/deadline-daud", methods=["GET", "HEAD"], response_class=HTMLResponse)
+async def deadline_daud():
+    url = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
+    key = os.environ.get("SUPABASE_ANON_KEY", "").strip()
+    if not (_SUPABASE_URL_RE.match(url) and re.fullmatch(r"[A-Za-z0-9._-]+", key or "-")):
+        url = key = ""
+    with open(_GAME_FILE, encoding="utf-8") as f:
+        page = f.read().replace("__SUPABASE_URL__", url).replace("__SUPABASE_ANON_KEY__", key)
+    csp = _CSP.replace("connect-src 'self'", "connect-src 'self' " + url, 1) if url else _CSP
+    return HTMLResponse(page, headers={"Content-Security-Policy": csp, "Cache-Control": "no-cache"})
+
+
 @app.api_route("/{slug}", methods=["GET", "HEAD"], response_class=HTMLResponse)
 async def tool_page(slug: str, request: Request):
     if slug in LANDING_PAGES:

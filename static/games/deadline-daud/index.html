@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#120f33">
+<title>Deadline Daud</title>
+<meta name="claude:search" content="An endless runner game where a working student with a laptop runs from a giant 11:59 PM deadline clock, jumping over error boxes and PDF stacks, ducking boss pings and answering quick machine learning and statistics pop quizzes. It has chiptune music made in the browser, an English or Hinglish switch and a shared leaderboard. Night city look with neon yellow and pink.">
+<meta name="description" content="Deadline Daud: run from the 11:59 PM deadline. A free browser game for working students, with ML and stats pop quizzes and a leaderboard.">
+<script>window.DD_CFG={url:"__SUPABASE_URL__",key:"__SUPABASE_ANON_KEY__"};</script>
+<style>
+@font-face{font-family:"Mukta";font-weight:800;font-display:swap;src:url(/static/fonts/mukta-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:"Geist";font-weight:100 900;font-display:swap;src:url(/static/fonts/geist-latin-wght-normal.woff2) format("woff2")}
+:root{color-scheme:dark;--bg:#120f33;--bg2:#1d1a4f;--card:#2a2570;--ink:#f6f3ff;--mute:#b9b3ea;--hl:#ffd23f;--pink:#ff5fa2;--mint:#3ee0b0;--head:"Baloo 2","Mukta",system-ui,sans-serif;--body:Inter,"Geist",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body);overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:var(--head);line-height:1.05;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;min-height:44px;border-radius:14px;padding:0 16px;font-weight:700;touch-action:manipulation}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--hl);outline-offset:2px}
+svg.i{width:20px;height:20px;vertical-align:-4px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.wrap{max-width:960px;margin:0 auto;padding:12px 14px 28px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+header h1{font-size:clamp(34px,7vw,52px);color:var(--hl)}
+header p{margin:0;color:var(--mute);font-size:14px}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.ghost{background:var(--card)}
+.sq{width:44px;padding:0;display:inline-grid;place-items:center}
+#stage{position:relative;border-radius:20px;overflow:hidden;background:#0b0926;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:100%;height:auto}
+.ov{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:14px;background:#0b0926d9}
+@media (hover:hover) and (pointer:fine){.ov{backdrop-filter:blur(3px)}}
+.panel{background:var(--bg2);border:2px solid var(--card);border-radius:20px;padding:18px;width:min(480px,100%);max-height:100%;overflow:auto}
+.panel h2{font-size:30px;color:var(--hl)}
+.panel p{margin:6px 0;color:var(--mute);font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.row input,.row select{flex:1;min-width:120px;font-size:16px;padding:10px 12px;border-radius:12px;border:2px solid var(--card);background:var(--bg);min-height:44px}
+.go{background:var(--hl);color:#120f33;font-size:18px;width:100%;margin-top:12px}
+.how{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px;font-size:13px}
+.how div{background:var(--bg);border-radius:10px;padding:6px 8px}
+.how b{color:var(--hl)}
+#ev{position:absolute;left:50%;top:9%;transform:translateX(-50%);width:min(440px,94%);background:#fff;color:#120f33;border-radius:18px;padding:12px 14px;box-shadow:0 10px 30px #0008;z-index:5}
+#ev .who{font-weight:700;font-size:13px;display:flex;align-items:center;gap:6px}
+#ev .who i{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--pink)}
+#ev .q{font-family:var(--head);font-size:20px;line-height:1.15;margin:2px 0 8px}
+#ev .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+#ev .opts button{background:#120f33;color:#fff;font-size:15px;padding:6px 10px;min-height:48px;position:relative}
+#ev .opts kbd{display:none;position:absolute;left:6px;top:4px;font:700 10px var(--body);color:#ffd23f}
+@media (hover:hover) and (pointer:fine){#ev .opts kbd{display:block}}
+#ev .bar{height:6px;background:#0002;border-radius:4px;margin-top:8px;overflow:hidden}
+#ev .bar i{display:block;height:100%;width:100%;background:var(--pink);transform-origin:left;will-change:transform}
+#toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--hl);color:#120f33;font-weight:700;padding:6px 14px;border-radius:12px;font-size:14px;max-width:92%;text-align:center;transition:opacity .3s;opacity:0;pointer-events:none}
+#pauseOv{position:absolute;inset:0;display:grid;place-items:center;background:#0b0926c0;z-index:6}
+#pauseOv div{text-align:center}
+#pauseOv h2{color:var(--hl);font-size:34px;margin-bottom:10px}
+#pauseOv .go{width:auto;padding:0 28px}
+.ctl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.ctl button{min-height:72px;font-size:18px;background:var(--card);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:flex;align-items:center;justify-content:center;gap:8px}
+.ctl button.on,.ctl button:active{background:var(--pink)}
+.ctl svg.i{width:24px;height:24px}
+@media (hover:hover) and (pointer:fine){.ctl{display:none}}
+</style>
+<header>
+  <div><h1>Deadline Daud</h1><p data-t="tag"></p></div>
+  <div class="tools"><button class="ghost" id="langBtn" aria-label="Language"></button><button class="ghost sq" id="muteBtn" aria-label="Sound"></button><button class="ghost sq hide" id="pauseBtn" aria-label="Pause"></button><button class="ghost" id="lbBtn"></button></div>
+</header>
+<div id="stage">
+  <canvas id="cv"></canvas>
+  <div id="ev" class="hide"></div>
+  <div id="pauseOv" class="hide"><div><h2 data-t="paused"></h2><button class="go" id="resumeBtn"></button></div></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+</div>
+<div class="ctl"><button id="bJump"></button><button id="bDuck"></button></div>
+
+<div class="ov" id="start">
+  <div class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 data-t="ready"></h2><span style="display:flex;gap:6px"><button class="ghost lang2" aria-label="Language"></button><button class="ghost sq mute2" aria-label="Sound"></button></span></div>
+    <p data-t="intro"></p>
+    <div class="row"><input id="nm" maxlength="16" aria-label="Name" enterkeyhint="go"><select id="tm" aria-label="Team"></select></div>
+    <div class="how" id="how"></div>
+    <button class="go" id="goBtn" data-t="go"></button>
+  </div>
+</div>
+<div class="ov hide" id="over"><div class="panel" id="overP"></div></div>
+<div class="ov hide" id="lb"><div class="panel" id="lbP"></div></div>
+
+<style>
+.tabs{display:flex;gap:6px;margin-top:10px}
+.tabs button{flex:1;background:var(--bg);min-height:40px;font-size:14px}
+.tabs button.on{background:var(--hl);color:#120f33}
+.lbt{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
+.lbt td{padding:7px 6px;border-bottom:1px solid var(--card)}
+.lbt td:first-child{width:38px;font-weight:700;color:var(--hl)}
+.lbt td:last-child{text-align:right;font-weight:700}
+.lbt .t{color:var(--mute);font-size:12px}
+.lbt tr.me td{background:#ffd23f22}
+.rk{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;font-size:13px;color:#120f33}
+.rk1{background:#ffd23f}.rk2{background:#d7d9e6}.rk3{background:#e39a5b}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.stats div{background:var(--bg);border-radius:12px;padding:8px;font-size:12px;color:var(--mute)}
+.stats b{display:block;font-family:var(--head);font-size:24px;color:var(--hl)}
+.cause{background:var(--pink);color:#fff;border-radius:12px;padding:8px 12px;font-weight:700;font-size:14px;margin-top:8px}
+.tip{background:var(--bg);border-left:4px solid var(--mint);border-radius:10px;padding:8px 10px;font-size:13px;color:var(--ink);margin-top:8px}
+footer{color:var(--mute);font-size:13px;text-align:center;margin-top:16px}
+footer a{color:var(--hl)}
+</style>
+<footer><span data-t="foot"></span></footer>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const ON_FD=location.pathname.indexOf('/deadline-daud')===0||location.pathname.indexOf('/static/games/')===0;
+if(!ON_FD){const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Inter:wght@400;600;700&display=swap';document.head.appendChild(l)}
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const FINE=matchMedia('(hover:hover) and (pointer:fine)').matches;
+
+/* ================= ICONS (inline SVG, no emoji) ================= */
+const IC={
+ snd:'<svg class="i" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>',
+ mute:'<svg class="i" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>',
+ pause:'<svg class="i" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>',
+ play:'<svg class="i" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z" fill="currentColor"/></svg>',
+ trophy:'<svg class="i" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 20h8"/></svg>',
+ up:'<svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
+ down:'<svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></svg>',
+ again:'<svg class="i" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v4h4"/></svg>',
+ share:'<svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg>'};
+
+/* ================= TEXT (English + Hinglish) ================= */
+let lang=store.get('dd-lang','hi');
+const T={
+ tag:['Office + M.Tech + 11:59 PM. Bhaago, warna deadline pakad legi.','Office + Master\'s + 11:59 PM. Run, or the deadline gets you.'],
+ lbBtn:['Leaderboard','Leaderboard'],
+ jumpB:['Jump','Jump'],duckB:['Duck','Duck'],
+ ready:['Ready ho?','Ready?'],
+ intro:['Tum ek working student ho: laptop bag, office calls, assignment deadlines. Peeche se aa rahi hai <b style="color:var(--pink)">11:59 PM</b> wali ghadi. Data points collect karo, pop quiz solve karo, score banao.','You are a working student with a laptop bag, office calls and assignment deadlines. Behind you comes the <b style="color:var(--pink)">11:59 PM</b> clock. Collect data points, ace the pop quizzes, set a high score.'],
+ namePh:['Tumhara naam','Your name'],
+ go:['Bhaago!','Run!'],
+ how:[[['Jump','tap / Space / ↑. Hawa mein dobara = double jump. Lamba dabao = ooncha jump'],['Duck','↓ / neeche swipe / Duck button. Hawa mein duck = seedha neeche'],['Kudo','ERP error box, PDF stack, hall ticket ka gaddha'],['Jhuko','Boss ping, quiz plane'],['Collect','hare data points (ek bhi na chhoote toh x2, x3 streak), chai, boost, dahi-cheeni'],['Pop-ups','jawab tap karo ya 1 / 2 / 3 dabao. P = pause']],
+      [['Jump','tap / Space / ↑. Again in the air = double jump. Hold = higher jump'],['Duck','↓ / swipe down / Duck button. Duck in the air = drop fast'],['Jump over','portal error boxes, PDF stacks, missing hall ticket pits'],['Duck under','boss pings, quiz planes'],['Collect','green data points (miss none for an x2, x3 streak), chai, boost, lucky curd bowl'],['Pop-ups','tap an answer or press 1 / 2 / 3. P = pause']]],
+ teams:[['BITS WILP DSE','BITS (other)','Working Pro','Student','Public'],['BITS WILP DSE','BITS (other)','Working Pro','Student','Public']],
+ foot:['Fan-made by Raj (BITS WILP M.Tech DSE). Koi asli professor, boss ya portal is game mein harm nahi hua. Music bhi isi browser mein banta hai.','Fan-made by Raj (BITS WILP M.Tech DSE). No real professor, boss or portal was harmed. The music is made live in your browser.'],
+ sem:[['Sem 2','Sem 3','Sem 4: Dissertation','Convocation','PhD??'],['Semester 2','Semester 3','Sem 4: Dissertation','Graduation','PhD??']],
+ unlocked:['unlocked!','unlocked!'],
+ lr:['learning rate','learning rate'],
+ quizWho:['Stats Ma\'am · Pop Quiz!','Stats Professor · Pop quiz!'],
+ pollWho:['DMML Sir · Live webinar','Data Mgmt Professor · Live webinar'],
+ pingWho:['Manager · Teams','Manager · Teams'],
+ sleepWho:['Sunday, 7:00 AM class','Sunday, 7:00 AM class'],
+ polls:[['Sab sun rahe ho? Yes ya No?','Samajh aaya? Haan ya na?','Koi doubt? Yes / No?','Slide dikh rahi hai sabko?'],['Can everyone hear me? Yes or no?','Did that make sense? Yes or no?','Any doubts? Yes / No?','Is my screen visible to everyone?']],
+ pollOpts:[['Yes','No','0 ya 1'],['Yes','No','0 or 1']],
+ pings:[['Quick call? 5 min.','Prod mein pipeline fail ho gayi','Status update bhejo pls','Client ne dashboard dekha, call karo'],['Quick call? 5 mins.','The prod pipeline just failed','Send a status update pls','Client saw the dashboard. Call now.']],
+ pingOpts:[['On it','Mute'],['On it','Mute']],
+ sleepQ:['Aankhein band ho rahi hain…','Your eyes are closing…'],
+ sleepOpts:[['Chai pi lo','5 min aur…'],['Drink chai','5 more mins…']],
+ right:['Sahi! +250, 4 sec shield','Correct! +250, 4 sec shield'],
+ wrong:['Galat! Sahi tha: ','Wrong! It was: '],
+ pollOk:['"Thanks for making it interactive!" +80','"Thanks for making it interactive!" +80'],
+ bossOk:['Boss khush +100','Boss is happy +100'],
+ bossCaught:['Boss ne dekh liya','Boss noticed'],
+ bossSafe:['Bach gaye +40','Got away with it +40'],
+ timeQuiz:['Time up! Ma\'am: "Koi hai?"','Time up! "Anyone there?"'],
+ timePoll:['Sir: "Hello? Koi hai?"','"Hello? Anyone?"'],
+ timePing:['Boss: "Seen kiya, reply nahi?"','Boss: "Seen and no reply?"'],
+ awake:['Jaag gaye +60','Wide awake +60'],
+ dozing:['Zzz… screen dhundhli ho gayi','Zzz… everything goes dim'],
+ chai:['Chai! Deadline thodi door','Chai! Deadline pushed back'],
+ boost:['Gradient Boost!','Gradient Boost!'],
+ dahi:['Dahi-cheeni shield (Paaji approved) +1 life','Lucky curd bowl shield +1 life'],
+ close:['Bal bal bache! +15','Close call! +15'],
+ hintPit:['Gaddha aa raha hai: jump!','Pit ahead: jump!'],
+ hintDuck:['Upar se aa raha hai: duck karo!','Incoming up high: duck!'],
+ streak:['Streak','Streak'],streakLost:['Data point chhoot gaya, streak toota','Missed a data point, streak lost'],
+ shield:['SHIELD','SHIELD'],boostL:['BOOST','BOOST'],
+ newBest:['Naya personal best!','New personal best!'],
+ sc:['Score','Score'],dp:['Data points','Data points'],qa:['Quiz accuracy','Quiz accuracy'],bs:['Best','Best'],bp:['Boss pings','Boss pings'],tm:['Time','Time'],
+ again:['Phir se bhaago','Run again'],copy:['WhatsApp ke liye copy','Copy for WhatsApp'],shareB:['Share karo','Share'],copied:['Copied','Copied'],copyFail:['Copy nahi hua','Could not copy'],
+ saving:['Leaderboard pe save ho raha hai…','Saving to the leaderboard…'],saved:['Leaderboard pe aa gaye','You are on the leaderboard'],saveFail:['Leaderboard pe save nahi hua. Score is device pe saved hai.','Could not reach the leaderboard. Your score is saved on this device.'],
+ localOnly:['Is page pe online leaderboard band hai. Score is device pe saved hai.','The online leaderboard is off on this page. Your score is saved on this device.'],
+ notBest:['Personal best nahi tuta, isliye leaderboard same hai.','Not a personal best, so the leaderboard stays the same.'],
+ lbTitle:['Leaderboard','Leaderboard'],lbSub:['Top 50 · har player ka best','Top 50 · each player\'s best'],
+ all:['Sab log','Everyone'],batch:['DSE batch','DSE batch'],mine:['Is device pe','This device'],
+ empty:['Abhi koi score nahi. Pehla naam tumhara ho sakta hai!','No scores yet. Yours could be the first!'],
+ loading:['Load ho raha hai…','Loading…'],lbErr:['Leaderboard abhi nahi khula. Thodi der mein try karo.','Could not load the leaderboard. Try again in a bit.'],
+ play:['Khelo','Play'],closeB:['Band karo','Close'],
+ paused:['Chai break','Paused'],resume:['Wapas bhaago','Resume'],
+ share:['Mera score beat karke dikhao','Beat my score'],
+ anon:['Anonymous Runner','Anonymous Runner'],
+};
+const t=k=>{const v=T[k];return v?v[lang==='en'?1:0]:k};
+const CAUSE={erp:['ERP ne kaha: "Payment aggregator not assigned."','The portal said: "Payment provider not assigned."'],pdf:['1386 page ki PDF ke neeche dab gaye','Crushed under a 1386-page PDF'],pit:['Hall ticket nahi mila, gaddhe mein gir gaye','No hall ticket. Fell in the pit'],ping:['Boss ne "quick call" pe kheench liya','Pulled into a "quick call" by the boss'],plane:['Pop quiz ka plane seedha muh pe','A pop quiz plane, right in the face'],soft:['Deadline ne pakad liya','The deadline caught you']};
+// one practical tip per cause, shown on the game-over screen
+const TIP={erp:['Tip: tap jaldi karo. Lamba dabaoge toh jump ooncha hoga.','Tip: jump a little earlier. Hold the button for a higher jump.'],pdf:['Tip: oonche PDF stack ke liye button thoda der dabaye rakho, ya hawa mein dobara tap karo.','Tip: hold jump longer for tall PDF stacks, or tap again in the air.'],pit:['Tip: gaddhe ke kinare pe jump karo. Lamba gaddha = lamba dabao.','Tip: jump at the edge of the pit. Long pit = hold longer.'],ping:['Tip: Boss ping aur plane ke neeche duck karo (↓ ya neeche swipe).','Tip: duck under boss pings and planes (↓ or swipe down).'],plane:['Tip: plane dikhe toh duck karo. Hawa mein ho toh duck = seedha neeche.','Tip: duck when you see a plane. In the air, duck drops you fast.'],soft:['Tip: chai pakdo aur quiz sahi karo, deadline peeche jaati hai.','Tip: grab chai and get quizzes right to push the deadline back.']};
+const TITLES=[[18000,['PhD Material','Deadline ko hi deadline de di.'],['PhD Material','You gave the deadline a deadline.']],[11000,['Convocation Pakki','Degree ghar pe Free Home Delivery.'],['Graduation Locked','Degree delivered to your door, free.']],[6000,['Dissertation Survivor','Sem 4 tak pahunch gaye. Respect.'],['Dissertation Survivor','You made it to Sem 4. Respect.']],[2500,['Sem 3 Unlocked','Bhai paas ho aap.'],['Semester 3 Unlocked','Congrats, you passed.']],[1000,['Makeup Exam Material','Regular miss, makeup mein dekh lenge.'],['Makeup Exam Material','Missed the regular, see you at the makeup.']],[0,['Deadline ne Pakad Liya','11:59 PM 1, Tum 0.'],['Caught by the Deadline','11:59 PM 1, You 0.']]];
+// quiz: [question hi, question en, correct hi, correct en, wrong hi, wrong en]
+const QUIZ=[
+['Sample variance mein divide karte hain…','Sample variance divides by…','n − 1','n − 1','n','n'],
+['Train pe 99%, test pe 60%. Ye kya hai?','99% on train, 60% on test. This is…','Overfitting','Overfitting','Underfitting','Underfitting'],
+['Poisson distribution kis liye?','Poisson distribution models…','Time mein events ki count','Counts of events in time','Fish ki ginti','Counting fish'],
+['Precision = ?','Precision = ?','TP / (TP + FP)','TP / (TP + FP)','TP / (TP + FN)','TP / (TP + FN)'],
+['DAG ka full form?','DAG stands for?','Directed Acyclic Graph','Directed Acyclic Graph','Data And Guesswork','Data And Guesswork'],
+['Spam vs Not spam: kaunsa problem?','Spam vs not spam is…','Classification','Classification','Regression','Regression'],
+['Outliers se kam affect kaun hota hai?','Which is less hurt by outliers?','Median','Median','Mean','Mean'],
+['p-value < 0.05 aaya. Usually?','p-value < 0.05. Usually you…','Reject H₀','Reject H₀','Party karo, H₁ forever','Accept H₁ forever'],
+['Learning rate bahut bada ho toh?','Learning rate way too high?','Overshoot / diverge','Overshoots / diverges','Turant converge','Converges instantly'],
+['Snowflake schema kiska cousin hai?','Snowflake schema is a cousin of…','Star schema','Star schema','Ice cream','Ice cream'],
+['Random Forest = ?','Random Forest = ?','Bahut saare decision trees','Many decision trees','Ek bahut bada tree','One giant tree'],
+['Correlation = Causation?','Correlation = Causation?','Nahi','No','Haan, bilkul','Yes, always'],
+['Min-max normalization ki range?','Min-max scaling range?','0 se 1','0 to 1','0 se 100','0 to 100'],
+['SVM kya dhoondhta hai?','SVM looks for the…','Maximum margin','Maximum margin','Minimum margin','Minimum margin'],
+['False Negative matlab?','A false negative means…','Positive tha, negative bola','Was positive, said negative','Negative tha, positive bola','Was negative, said positive'],
+['k-fold mein k badhao toh compute?','Bigger k in k-fold means compute…','Badhta hai','Goes up','Ghatta hai','Goes down'],
+['Missing values ka simple fix?','A simple fix for missing values?','Imputation','Imputation','Poora DB delete','Drop the whole database'],
+['Mean of 2, 4, 9?','Mean of 2, 4, 9?','5','5','4','4'],
+['Feature Store ka kaam?','A feature store…','Features reuse aur serve karna','Reuses and serves features','Kirana ki dukaan','Sells groceries'],
+['Bias high, variance low. Model?','High bias, low variance model?','Underfit','Underfits','Overfit','Overfits'],
+['Data lineage batata hai…','Data lineage tells you…','Data kahan se aaya, kya hua','Where data came from and what happened','Data ka janamdin','The data\'s birthday'],
+['Confusion matrix ka diagonal?','The confusion matrix diagonal shows…','Sahi predictions','Correct predictions','Galat predictions','Wrong predictions'],
+['Recall = ?','Recall = ?','TP / (TP + FN)','TP / (TP + FN)','TP / (TP + FP)','TP / (TP + FP)'],
+['Standard deviation = ?','Standard deviation = ?','√Variance','√Variance','Variance²','Variance²'],
+['Normal distribution mein mean, median, mode?','In a normal distribution, mean, median, mode are…','Teeno barabar','All equal','Teeno alag','All different'],
+['Gradient descent kya minimize karta hai?','Gradient descent minimizes the…','Loss','Loss','Salary','Salary'],
+['k-means mein k matlab?','In k-means, k is the number of…','Clusters','Clusters','Kilometres','Kilometres'],
+['Test data pe model train karna…','Training on the test set is…','Data leakage','Data leakage','Smart move','A smart move'],
+['Median of 3, 1, 7, 5, 9?','Median of 3, 1, 7, 5, 9?','5','5','7','7'],
+['ROC curve ke neeche area ko kehte hain…','The area under the ROC curve is called…','AUC','AUC','ROI','ROI'],
+['PCA kya karta hai?','PCA is used for…','Dimensions kam karna','Reducing dimensions','Data ko encrypt karna','Encrypting data'],
+['Primary key mein duplicate allowed?','Duplicates allowed in a primary key?','Nahi','No','Haan, jitne chahe','Yes, as many as you like'],
+['Coin 2 baar uchhala. Dono heads ki probability?','Two coin tosses. Chance of two heads?','1/4','1/4','1/2','1/2'],
+['ETL mein L ka matlab?','The L in ETL is…','Load','Load','Lunch','Lunch'],
+['Logistic regression ka output?','Logistic regression outputs a…','Probability (0 se 1)','Probability (0 to 1)','Koi bhi number','Any real number'],
+['Partitioning ka fayda?','Why partition a big table?','Query kam data padhti hai','Queries scan less data','Table sundar dikhti hai','The table looks nicer']];
+
+/* ================= AUDIO (made in the browser, no files) ================= */
+const AU={ctx:null,on:store.get('dd-mute','0')!=='1',st:0,nx:0,timer:null,tempo:1};
+function auInit(){if(AU.ctx)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=new C();AU.ctx=c;AU.master=c.createGain();AU.master.gain.value=AU.on?1:0;AU.master.connect(c.destination);
+ AU.mus=c.createGain();AU.mus.gain.value=.16;AU.lp=c.createBiquadFilter();AU.lp.type='lowpass';AU.lp.frequency.value=9000;AU.mus.connect(AU.lp);AU.lp.connect(AU.master);
+ AU.sfx=c.createGain();AU.sfx.gain.value=.32;AU.sfx.connect(AU.master);
+ const len=c.sampleRate*.4,b=c.createBuffer(1,len,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;AU.noise=b}catch(e){AU.ctx=null}}
+function tone(f,t0,dur,type,vol,dest,slide){const c=AU.ctx,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t0);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t0+dur);g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.005);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);o.connect(g);g.connect(dest);o.start(t0);o.stop(t0+dur+.02)}
+function noise(t0,dur,vol,hp,dest){const c=AU.ctx,s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=AU.noise;f.type=hp?'highpass':'bandpass';f.frequency.value=hp||1800;g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);s.connect(f);f.connect(g);g.connect(dest);s.start(t0);s.stop(t0+dur+.02)}
+const N=m=>440*Math.pow(2,(m-69)/12);
+// A minor: Am F C G, 16 steps per bar. Later semesters add layers.
+const CH=[[57,60,64],[53,57,60],[48,52,55],[55,59,62]];
+const LEAD=[76,0,72,0,74,76,0,79, 77,0,76,0,72,0,74,0, 72,0,69,0,72,74,0,76, 74,0,71,0,74,0,79,0];
+function musicStep(s,t0){const bar=(s>>4)%4,i=s%16,ch=CH[bar],m=AU.mus,lv=stageN||0;
+ if(i%4===0)tone(150,t0,.18,'sine',.9,m,45);
+ if(i===4||i===12)noise(t0,.12,.5,0,m);
+ if(i%2===1)noise(t0,.04,.18,7000,m);
+ if(i%2===0)tone(N(ch[0]-12+(i%4===2?12:0)),t0,.16,'triangle',.55,m);
+ tone(N(ch[i%3]+12),t0,.07,'square',.07,m);
+ const ln=LEAD[s%32];if(ln&&((s>>5)%2===1||lv>=2))tone(N(ln),t0,.16,'square',.12,m);
+ if(lv>=1&&i%8===6)noise(t0,.06,.25,3000,m)}
+function musicSched(){const c=AU.ctx;if(!c)return;if(AU.nx<c.currentTime)AU.nx=c.currentTime+.03;const spb=60/(128*AU.tempo)/4;while(AU.nx<c.currentTime+.12){musicStep(AU.st++,AU.nx);AU.nx+=spb}}
+function musicStart(reset){auInit();if(!AU.ctx)return;AU.ctx.resume&&AU.ctx.resume();if(reset)AU.st=0;AU.nx=AU.ctx.currentTime+.05;clearInterval(AU.timer);AU.timer=setInterval(musicSched,25)}
+function musicStop(){clearInterval(AU.timer);AU.timer=null}
+function musicDuck(on){if(!AU.ctx)return;AU.lp.frequency.setTargetAtTime(on?900:9000,AU.ctx.currentTime,.08)}
+const SFX={
+ jump(){const t=AU.ctx.currentTime;tone(420,t,.12,'square',.35,AU.sfx,820)},
+ jump2(){const t=AU.ctx.currentTime;tone(620,t,.12,'square',.3,AU.sfx,1200)},
+ slam(){const t=AU.ctx.currentTime;tone(500,t,.1,'square',.2,AU.sfx,140)},
+ land(){const t=AU.ctx.currentTime;noise(t,.05,.25,0,AU.sfx)},
+ coin(n){const t=AU.ctx.currentTime;tone(N(84+(n%5)),t,.08,'square',.22,AU.sfx);tone(N(88+(n%5)),t+.05,.1,'square',.2,AU.sfx)},
+ hit(){const t=AU.ctx.currentTime;noise(t,.25,.9,0,AU.sfx);tone(180,t,.3,'sawtooth',.4,AU.sfx,50)},
+ power(){const t=AU.ctx.currentTime;[0,4,7,12].forEach((d,i)=>tone(N(72+d),t+i*.06,.12,'square',.25,AU.sfx))},
+ pop(){const t=AU.ctx.currentTime;tone(880,t,.08,'sine',.4,AU.sfx);tone(1320,t+.08,.12,'sine',.35,AU.sfx)},
+ right(){const t=AU.ctx.currentTime;[0,4,7].forEach((d,i)=>tone(N(76+d),t+i*.07,.14,'triangle',.4,AU.sfx))},
+ wrong(){const t=AU.ctx.currentTime;tone(300,t,.18,'sawtooth',.3,AU.sfx);tone(200,t+.16,.3,'sawtooth',.3,AU.sfx)},
+ level(){const t=AU.ctx.currentTime;[0,4,7,12,16].forEach((d,i)=>tone(N(72+d),t+i*.08,.18,'square',.25,AU.sfx))},
+ whoosh(){const t=AU.ctx.currentTime;noise(t,.18,.35,2500,AU.sfx)},
+ beat(){const t=AU.ctx.currentTime;tone(70,t,.12,'sine',.7,AU.sfx,45);tone(62,t+.16,.14,'sine',.55,AU.sfx,40)},
+ over(){const t=AU.ctx.currentTime;[7,5,3,0].forEach((d,i)=>tone(N(64+d),t+i*.22,.3,'triangle',.45,AU.sfx));tone(N(45),t+.9,.8,'sawtooth',.25,AU.sfx,N(33))},
+ snore(){const t=AU.ctx.currentTime;tone(120,t,.6,'sawtooth',.15,AU.sfx,80)}};
+function sfx(k,a){if(!AU.ctx||!AU.on)return;try{SFX[k](a)}catch(e){}}
+function setMute(m){AU.on=!m;store.set('dd-mute',m?'1':'0');for(const b of document.querySelectorAll('#muteBtn,.mute2'))b.innerHTML=m?IC.mute:IC.snd;if(AU.master)AU.master.gain.setTargetAtTime(m?0:1,AU.ctx.currentTime,.02)}
+document.querySelector('.mute2').onclick=$('#muteBtn').onclick=()=>{auInit();setMute(AU.on)};
+setMute(!AU.on);
+
+/* ================= CANVAS ================= */
+const cv=$('#cv'),x=cv.getContext('2d',{alpha:false});
+let W=800;const H=420,GY=H-70;
+// weak phones get fewer pixels; if frames still run slow, quality drops once more during play
+const WEAK=(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=3;
+let DPR=Math.min(WEAK?1.5:2,devicePixelRatio||1);
+let bgFar,bgNear,bgSky,skyStage=-1,lastW=0;
+const SKY=[['#0b0926','#2b1e6b'],['#0c0a30','#3a1f78'],['#1a0b2e','#5a1d58'],['#071a33','#1d4f75'],['#240a22','#6b1d40']];
+function mk(w,h){const c=document.createElement('canvas');c.width=Math.round(w*DPR);c.height=Math.round(h*DPR);const g=c.getContext('2d');g.setTransform(DPR,0,0,DPR,0,0);return[c,g]}
+function size(force){const w=$('#stage').clientWidth;const ah=Math.min(innerHeight*.62,w<520?w*1.05:w*.75);const nW=Math.round(Math.max(w<520?380:560,Math.min(980,H*w/Math.max(300,ah))));
+ if(!force&&nW===lastW)return false;lastW=W=nW;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.aspectRatio=W+'/'+H;x.setTransform(DPR,0,0,DPR,0,0);buildBG();skyStage=-1;return true}
+function buildSky(){let g;[bgSky,g]=mk(W,H);const c=SKY[stageN%SKY.length],gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,c[0]);gr.addColorStop(1,c[1]);g.fillStyle=gr;g.fillRect(0,0,W,H);
+ g.fillStyle='#fff6c9';g.beginPath();g.arc(W-90,70,26,0,7);g.fill();g.fillStyle=c[0];g.beginPath();g.arc(W-80,62,24,0,7);g.fill();skyStage=stageN}
+function buildBG(){let g;[bgFar,g]=mk(W*2,H);
+ for(let i=0;i<120;i++){g.fillStyle=`rgba(255,255,255,${Math.random()*.7+.2})`;g.fillRect(Math.random()*W*2,Math.random()*H*.55,1.5,1.5)}
+ let bx=0;while(bx<W*2){const bw=50+Math.random()*70,bh=90+Math.random()*130;g.fillStyle='#231f5e';g.fillRect(bx,GY-bh-20,bw,bh+20);bx+=bw+6}
+ [bgNear,g]=mk(W*2,H);bx=0;let k=0;
+ while(bx<W*2){const bw=70+Math.random()*90,bh=110+Math.random()*120,top=GY-bh;g.fillStyle='#2e2878';g.fillRect(bx,top,bw,bh);
+  for(let yy=top+12;yy<GY-14;yy+=18)for(let xx=bx+8;xx<bx+bw-10;xx+=16)if(Math.random()<.45){g.fillStyle=Math.random()<.8?'#ffd23f':'#7fd1ff';g.globalAlpha=.75;g.fillRect(xx,yy,8,10);g.globalAlpha=1}
+  if(k%4===1){g.fillStyle='#ff5fa2';g.font='700 12px Inter,Geist,sans-serif';g.fillText(['WILP TOWER','ERP HQ','TAXILA','CLIENT OFFICE'][(k>>2)%4],bx+6,top-6)}
+  bx+=bw+10;k++}}
+
+/* ================= GAME STATE ================= */
+// st: idle | run | pause | dying | over
+let st='idle',P,obs,items,parts,speed,dist,score,lives,inv,boostT,shieldT,dl,tm,rt,evT,evOn,slow,stats,stageN=0,lastT,spawnX,itemX,duckHold=0,combo,sleepT,lastCause,runStart,pausedMs,pauseAt;
+let shake=0,dieT=0,beatT=0,acc=0,hinted={},quizBag=[],evBag=[],frameAvg=16,frameN=0,lowered=false;
+let best=+store.get('dd-best','0')||0;
+const LV=[0,2500,6000,11000,18000];
+const STEP=1/120;
+function reset(){P={x:W<520?105:150,y:GY,vy:0,j:0,duck:0,run:0,coy:0,buf:0,held:0,air:0,land:0};obs=[];items=[];parts=[];speed=330;dist=0;score=0;lives=3;inv=0;boostT=0;shieldT=0;dl=0;tm=0;rt=0;evT=12;evOn=null;slow=1;
+ stats={data:0,quiz:0,quizT:0,poll:0,ping:0,maxCombo:0,close:0};stageN=0;spawnX=W+260;itemX=W+100;combo=0;sleepT=0;lastCause='soft';shake=0;dieT=0;acc=0;pausedMs=0;skyStage=-1}
+function toast(s){const e=$('#toast');e.textContent=s;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,1600)}
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* input */
+const onGround=()=>P.y>=GY-.5&&!P.air;
+function doJump(){if(P.coy>0){P.vy=-760;P.j=1;P.coy=0;P.air=1;sfx('jump');return true}if(P.j<2){P.vy=-640;P.j=2;P.air=1;sfx('jump2');burst(P.x,P.y,'#b9b3ea',5);return true}return false}
+function jump(){if(st!=='run')return;P.held=1;if(!doJump())P.buf=.13}
+function jumpUp(){P.held=0}
+function duck(on){if(st!=='run')return;if(on&&!P.duck&&P.air&&P.vy<700){P.vy=Math.max(P.vy,900);sfx('slam')}P.duck=on?1:0}
+const KEYJ=['Space','ArrowUp','KeyW'],KEYD=['ArrowDown','KeyS'];
+addEventListener('keydown',e=>{const tag=e.target.tagName;
+ if(e.code==='Enter'&&tag==='INPUT'&&!$('#start').classList.contains('hide')){e.preventDefault();begin();return}
+ if(tag==='INPUT'||tag==='SELECT')return;
+ if(st==='run'||st==='pause'){
+  if(e.code==='KeyP'||e.code==='Escape'){e.preventDefault();st==='run'?pause():resume();return}
+  if(st==='pause'){if(KEYJ.includes(e.code)||e.code==='Enter'){e.preventDefault();resume()}return}
+  if(evOn&&/^(Digit|Numpad)[1-3]$/.test(e.code)){const b=$('#ev').querySelectorAll('[data-a]')[+e.code.slice(-1)-1];if(b){e.preventDefault();b.click()}return}
+  if(KEYJ.includes(e.code)){e.preventDefault();if(!e.repeat)jump()}
+  if(KEYD.includes(e.code)){e.preventDefault();duck(1)}}
+ else if(st==='over'&&!$('#over').classList.contains('hide')&&(e.code==='Enter'||e.code==='Space')&&tag!=='BUTTON'){e.preventDefault();const a=$('#again');if(a&&!a.disabled)begin()}
+ else if(e.code==='Escape'&&!$('#lb').classList.contains('hide'))closeLB();
+ if(e.code==='KeyM'){auInit();setMute(AU.on)}});
+addEventListener('keyup',e=>{if(KEYD.includes(e.code))duck(0);if(KEYJ.includes(e.code))jumpUp()});
+// touch on the game: tap = jump (hold for higher), swipe down = duck / drop fast
+let ty=0,tid=null;
+cv.addEventListener('pointerdown',e=>{if(st!=='run')return;ty=e.clientY;tid=e.pointerId;try{cv.setPointerCapture(e.pointerId)}catch(_){}jump()});
+cv.addEventListener('pointermove',e=>{if(e.pointerId===tid&&e.clientY-ty>28){duck(1);duckHold=.55;ty=e.clientY}});
+const ptrEnd=e=>{if(e.pointerId===tid){tid=null;jumpUp()}};
+cv.addEventListener('pointerup',ptrEnd);cv.addEventListener('pointercancel',ptrEnd);
+const bJ=$('#bJump'),bD=$('#bDuck');
+bJ.addEventListener('pointerdown',e=>{e.preventDefault();bJ.classList.add('on');jump()});
+for(const ev of ['pointerup','pointerleave','pointercancel'])bJ.addEventListener(ev,()=>{bJ.classList.remove('on');jumpUp()});
+bD.addEventListener('pointerdown',e=>{e.preventDefault();bD.classList.add('on');duckHold=0;duck(1)});
+for(const ev of ['pointerup','pointerleave','pointercancel'])bD.addEventListener(ev,()=>{bD.classList.remove('on');duck(0)});
+for(const b of [bJ,bD])b.addEventListener('contextmenu',e=>e.preventDefault());
+
+/* spawn: new obstacle types arrive one at a time so players learn them */
+function pool(){if(rt<12)return['erp','pdf'];if(rt<24)return['erp','pdf','pit'];if(rt<38)return['erp','pdf','pit','plane'];return['erp','pdf','pit','plane','ping']}
+const WEIGHT={erp:28,pdf:20,pit:14,ping:20,plane:18};
+function mkOb(k,lv){let o;
+ if(k==='erp')o={k,w:46,h:46,y:GY-46};
+ else if(k==='pdf'){const h=66+lv*22;o={k,w:42,h,y:GY-h}}
+ else if(k==='pit')o={k,w:90+lv*30,h:0,y:GY};
+ else if(k==='ping')o={k,w:96,h:30,y:GY-86};
+ else o={k,w:60,h:24,y:GY-78};
+ o.x=W+40;o.gap=99;return o}
+function spawn(){const lv=Math.min(1,rt/150),p=pool();let tot=0;for(const k of p)tot+=WEIGHT[k];let r=Math.random()*tot,k=p[0];for(const kk of p){r-=WEIGHT[kk];if(r<0){k=kk;break}}
+ const o=mkOb(k,lv);obs.push(o);
+ if(!hinted[k]&&(k==='pit'||k==='plane'||k==='ping')){hinted[k]=1;toast(t(k==='pit'?'hintPit':'hintDuck'))}
+ let end=o.x+o.w;
+ // after a minute, sometimes a second obstacle follows close behind (a jump then a duck, or two jumps)
+ if(rt>60&&Math.random()<.18+lv*.17){const k2=k==='plane'||k==='ping'?'erp':Math.random()<.5?'plane':'erp';const o2=mkOb(k2,lv);o2.x=end+speed*.62;obs.push(o2);end=o2.x+o2.w}
+ spawnX=end+Math.max(230,(430-lv*130)+Math.random()*260)*(speed/330)}
+function spawnItems(){const r=Math.random(),bx=W+40;
+ if(r<.75){const n=5,arc=Math.random()<.5;for(let i=0;i<n;i++)items.push({k:'data',x:bx+i*34,y:arc?GY-40-Math.sin(i/(n-1)*Math.PI)*90:GY-30,r:8})}
+ else if(r<.86)items.push({k:'chai',x:bx,y:GY-110,r:14});else if(r<.94)items.push({k:'boost',x:bx,y:GY-120,r:14});else items.push({k:'dahi',x:bx,y:GY-100,r:14});
+ itemX=bx+260+Math.random()*320}
+
+/* pop-up events */
+const pick=a=>a[Math.random()*a.length|0];
+function nextQuiz(){if(!quizBag.length)quizBag=shuffle(QUIZ.slice());return quizBag.pop()}
+function startEvent(){if(!evBag.length)evBag=shuffle(['quiz','quiz','poll','ping','sleep']);const kind=evBag.pop();let head,opts;const L=lang==='en'?1:0;
+ const who=k=>`<div class="who"><i></i>${esc(t(k))}</div>`;
+ if(kind==='quiz'){const q=nextQuiz(),ok=q[2+L],no=q[4+L];opts=Math.random()<.5?[ok,no]:[no,ok];evOn={kind,ans:ok,dur:6.5,t:6.5};head=who('quizWho')+`<div class="q">${esc(q[L])}</div>`}
+ else if(kind==='poll'){evOn={kind,dur:3.5,t:3.5};opts=t('pollOpts');head=who('pollWho')+`<div class="q">${esc(pick(t('polls')))}</div>`}
+ else if(kind==='ping'){evOn={kind,dur:3.2,t:3.2};opts=t('pingOpts');head=who('pingWho')+`<div class="q">${esc(pick(t('pings')))}</div>`}
+ else{evOn={kind,dur:3.2,t:3.2};opts=t('sleepOpts');head=who('sleepWho')+`<div class="q">${esc(t('sleepQ'))}</div>`}
+ const box=$('#ev');box.innerHTML=head+`<div class="opts">${opts.map((o,i)=>`<button data-i="${i}" data-a="${esc(o)}"><kbd>${i+1}</kbd>${esc(o)}</button>`).join('')}</div><div class="bar"><i id="evb"></i></div>`;box.classList.remove('hide');evOn.bar=$('#evb');
+ slow=kind==='quiz'?.35:.6;musicDuck(1);sfx('pop')}
+$('#ev').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||!evOn||st!=='run')return;const a=b.dataset.a,k=evOn.kind;
+ if(k==='quiz'){stats.quizT++;if(a===evOn.ans){stats.quiz++;add(250,t('right'));shieldT=4;dl=Math.max(0,dl-.05);sfx('right')}else{hurtSoft();toast(t('wrong')+evOn.ans);sfx('wrong')}}
+ else if(k==='poll'){stats.poll++;add(80,t('pollOk'));sfx('coin',3)}
+ else if(k==='ping'){if(b.dataset.i==='0'){stats.ping++;add(100,t('bossOk'));sfx('coin',1)}else if(Math.random()<.5){lastCause='ping';hurtSoft();toast(t('bossCaught'));sfx('wrong')}else{add(40,t('bossSafe'))}}
+ else{if(b.dataset.i==='0'){add(60,t('awake'));dl=Math.max(0,dl-.1);sfx('power')}else{sleepT=5;toast(t('dozing'));sfx('snore')}}
+ endEvent()});
+function endEvent(){evOn=null;$('#ev').classList.add('hide');slow=1;evT=10+Math.random()*7;musicDuck(0)}
+function evTimeout(){const k=evOn.kind;if(k==='quiz'){stats.quizT++;toast(t('timeQuiz'));dl=Math.min(1,dl+.15);sfx('wrong')}else if(k==='poll')toast(t('timePoll'));else if(k==='ping'){lastCause='ping';hurtSoft();toast(t('timePing'));sfx('wrong')}else{sleepT=5;toast(t('dozing'));sfx('snore')}endEvent()}
+
+/* scoring */
+function add(n,msg){score+=n;if(msg)toast(msg)}
+function hurtSoft(){dl=Math.min(1,dl+.22);if(dl>=1){lastCause='soft';hit(true)}}
+function hit(force,cause){if(st!=='run')return;if(!force&&(inv>0||shieldT>0||boostT>0))return;if(cause)lastCause=cause;lives--;inv=1.6;combo=0;dl=Math.min(1,dl+.3);burst(P.x,P.y-30,'#ff5fa2',16);sfx('hit');if(!RM)shake=.35;if(navigator.vibrate)try{navigator.vibrate(80)}catch(e){}if(lives<=0||dl>=1)die()}
+function burst(px,py,c,n){if(parts.length>160)return;for(let i=0;i<n;i++)parts.push({x:px,y:py,vx:(Math.random()-.5)*300,vy:-Math.random()*300,l:.7,c})}
+const mult=()=>combo>=25?3:combo>=10?2:1;
+
+/* update: physics runs in fixed 1/120 s steps so jumps feel the same at 30, 60 or 120 fps */
+function step(dt){const sd=dt*(st==='dying'?.22:slow);tm+=dt;rt+=sd;
+ const base=Math.min(900,330+450*(1-Math.exp(-rt/80))+rt*.6);
+ speed=base*(boostT>0?1.45:1);const mv=speed*sd;dist+=mv;
+ if(st==='run'){score+=mv*.05;AU.tempo=1+Math.min(.35,(base-330)/1400)}
+ if(st==='run'&&stageN<LV.length-1&&score>=LV[stageN+1]){stageN++;toast(t('sem')[stageN]+' '+t('unlocked'));burst(W/2,80,'#ffd23f',30);sfx('level')}
+ if(duckHold>0){duckHold-=dt;if(duckHold<=0)P.duck=0}
+ // player
+ const g=P.duck&&P.air?3800:(P.held&&P.vy<0?1900:2600);
+ P.vy+=g*sd;P.y+=P.vy*sd;
+ const overPit=obs.some(o=>o.k==='pit'&&P.x+8>o.x+6&&P.x-8<o.x+o.w-6);
+ if(P.y>=GY&&!overPit){if(P.air&&P.vy>500){P.land=.12;if(P.vy>1000)sfx('land');for(let i=0;i<4;i++)parts.push({x:P.x+(Math.random()-.5)*20,y:GY,vx:(Math.random()-.5)*120,vy:-Math.random()*90,l:.35,c:'#8a84c9'})}P.y=GY;P.vy=0;P.j=0;P.air=0;P.coy=.09}
+ else{if(!P.air&&(P.y<GY-.5||overPit))P.air=1;P.coy=Math.max(0,P.coy-sd)}
+ if(P.buf>0){P.buf-=sd;if(P.coy>0&&doJump())P.buf=0}
+ if(overPit&&P.y>GY+34){hit(false,'pit');P.y=GY;P.vy=-820;P.j=1;P.air=1}
+ P.land=Math.max(0,P.land-dt);P.run+=sd*speed/40;
+ for(const o of obs)o.x-=mv;for(const it of items)it.x-=mv;
+ spawnX-=mv;itemX-=mv;if(st==='run'){if(spawnX<W)spawn();if(itemX<W)spawnItems()}
+ // collisions
+ const ph=P.duck?34:62,px0=P.x-14,px1=P.x+14,py0=P.y-ph,py1=P.y;
+ for(const o of obs){if(o.k==='pit')continue;
+  if(px1>o.x+4&&px0<o.x+o.w-4){const gap=Math.max(o.y+3-py1,py0-(o.y+o.h-3));if(gap<0&&!o.hit){o.hit=1;if(boostT>0||shieldT>0){add(30);burst(o.x+o.w/2,o.y,'#3ee0b0',10);sfx('coin',0)}else hit(false,o.k)}else o.gap=Math.min(o.gap,gap)}
+  else if(!o.done&&o.x+o.w<px0){o.done=1;if(!o.hit&&o.gap<14&&st==='run'&&inv<=0){stats.close++;add(15,t('close'));sfx('whoosh');burst(P.x,P.y-ph/2,'#7fd1ff',6)}}}
+ for(const it of items){if(!it.got&&!it.miss&&it.x<px0-it.r-2){it.miss=1;if(it.k==='data'&&combo>0&&st==='run'){if(combo>=10)toast(t('streakLost'));combo=0}continue}
+  if(!it.got&&it.x>px0-it.r&&it.x<px1+it.r&&it.y>py0-it.r&&it.y<py1+it.r&&st==='run'){it.got=1;
+  if(it.k==='data'){stats.data++;combo++;stats.maxCombo=Math.max(stats.maxCombo,combo);add(10*mult());sfx('coin',combo)}
+  else if(it.k==='chai'){add(50,t('chai'));dl=Math.max(0,dl-.25);sfx('power')}
+  else if(it.k==='boost'){boostT=3.5;add(60,t('boost'));sfx('power')}
+  else{shieldT=6;add(60,t('dahi'));if(lives<3)lives++;sfx('power')}
+  burst(it.x,it.y,it.k==='data'?'#3ee0b0':'#ffd23f',6)}}
+ inv=Math.max(0,inv-dt);boostT=Math.max(0,boostT-sd);shieldT=Math.max(0,shieldT-sd);sleepT=Math.max(0,sleepT-dt);dl=Math.max(0,dl-dt*.012);shake=Math.max(0,shake-dt)}
+function update(dt){
+ acc+=dt;let n=0;while(acc>=STEP&&n<12){step(STEP);acc-=STEP;n++}if(n>=12)acc=0;
+ obs=obs.filter(o=>o.x+o.w>-60);items=items.filter(i=>i.x>-40&&!i.got);
+ for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=900*dt;p.l-=dt}parts=parts.filter(p=>p.l>0);
+ if(st==='dying'){dieT-=dt;if(dieT<=0)gameOver();return}
+ if(st!=='run')return;
+ if(dl>.6){beatT-=dt;if(beatT<=0){sfx('beat');beatT=1.1-dl*.5}}else beatT=0;
+ if(evOn){evOn.t-=dt;if(evOn.bar)evOn.bar.style.transform=`scaleX(${Math.max(0,evOn.t/evOn.dur)})`;if(evOn.t<=0)evTimeout()}else{evT-=dt;if(evT<=0&&rt>8)startEvent()}}
+
+/* draw */
+function rr(X,Y,w,h,r){x.beginPath();x.roundRect?x.roundRect(X,Y,w,h,r):x.rect(X,Y,w,h)}
+const FONT='Inter,Geist,system-ui,sans-serif',HFONT='"Baloo 2",Mukta,system-ui,sans-serif';
+function heart(X,Y,s,fill){x.beginPath();x.moveTo(X,Y+s*.3);x.bezierCurveTo(X,Y-s*.1,X-s*.55,Y-s*.1,X-s*.55,Y+s*.28);x.bezierCurveTo(X-s*.55,Y+s*.6,X-s*.1,Y+s*.75,X,Y+s*.95);x.bezierCurveTo(X+s*.1,Y+s*.75,X+s*.55,Y+s*.6,X+s*.55,Y+s*.28);x.bezierCurveTo(X+s*.55,Y-s*.1,X,Y-s*.1,X,Y+s*.3);
+ if(fill){x.fillStyle='#ff5fa2';x.fill()}else{x.strokeStyle='#6b64b8';x.lineWidth=2;x.stroke()}}
+function bolt(X,Y,s){x.beginPath();x.moveTo(X+s*.15,Y-s);x.lineTo(X-s*.55,Y+s*.15);x.lineTo(X-s*.05,Y+s*.15);x.lineTo(X-s*.2,Y+s);x.lineTo(X+s*.55,Y-s*.2);x.lineTo(X+s*.05,Y-s*.2);x.closePath()}
+function draw(){
+ if(skyStage!==stageN)buildSky();
+ x.save();if(shake>0){const a=shake*22;x.translate((Math.random()-.5)*a,(Math.random()-.5)*a)}
+ x.drawImage(bgSky,0,0,W,H);
+ const f=(dist*.1)%(W*2),n=(dist*.3)%(W*2);x.drawImage(bgFar,-f,0,W*2,H);x.drawImage(bgFar,W*2-f,0,W*2,H);x.drawImage(bgNear,-n,0,W*2,H);x.drawImage(bgNear,W*2-n,0,W*2,H);
+ x.fillStyle='#1a1640';x.fillRect(-20,GY,W+40,H-GY+20);x.fillStyle='#ffd23f';for(let i=-(dist%80);i<W;i+=80)x.fillRect(i,GY+30,40,4);x.fillStyle='#3b3490';x.fillRect(-20,GY,W+40,4);
+ if(boostT>0){x.strokeStyle='#ffd23f55';x.lineWidth=2;x.beginPath();for(let i=0;i<9;i++){const yy=(i*53+tm*900)%(GY-20)+10,xx=W-((i*197+tm*1400)%(W+200));x.moveTo(xx,yy);x.lineTo(xx+70,yy)}x.stroke()}
+ for(const o of obs)drawOb(o);for(const it of items)drawIt(it);
+ drawDeadline();drawPlayer();
+ for(const p of parts){x.globalAlpha=Math.max(0,p.l/.7);x.fillStyle=p.c;x.fillRect(p.x,p.y,4,4)}x.globalAlpha=1;
+ x.restore();
+ if(sleepT>0){const a=Math.min(.82,sleepT/5*.9+.2);const rg=x.createRadialGradient(P.x+60,GY-60,40,P.x+60,GY-60,W*.7);rg.addColorStop(0,`rgba(5,4,20,${a*.4})`);rg.addColorStop(1,`rgba(5,4,20,${a})`);x.fillStyle=rg;x.fillRect(0,0,W,H);x.fillStyle='#b9b3ea';x.font=`800 22px ${HFONT}`;x.textAlign='center';x.fillText('Z z z',P.x+30,P.y-90-Math.sin(tm*3)*6);x.textAlign='left'}
+ if(dl>.6&&st!=='over'){const p=(Math.sin(tm*8)+1)/2,a=(dl-.6)*1.4*(.55+.45*p);x.fillStyle=`rgba(255,40,80,${a*.55})`;x.fillRect(0,0,10,H);x.fillRect(W-10,0,10,H);x.fillRect(0,H-10,W,10);x.fillRect(0,0,W,10)}
+ // HUD
+ x.fillStyle='#0009';rr(10,10,W-20,40,12);x.fill();
+ x.fillStyle='#ffd23f';x.fillRect(22,30,4,10);x.fillRect(28,24,4,16);x.fillRect(34,19,4,21);
+ x.font=`800 20px ${HFONT}`;x.textAlign='left';x.fillText(Math.floor(score),44,38);
+ x.fillStyle='#fff';x.font=`600 13px ${FONT}`;x.fillText(t('sem')[stageN],W<560?118:140,35);
+ for(let i=0;i<3;i++)heart(W-80+i*24,22,16,i<lives);
+ if(W>=640){x.textAlign='right';x.font=`600 12px ${FONT}`;x.fillStyle='#b9b3ea';x.fillText(t('lr')+' '+(speed/27000).toFixed(4),W-104,35)}
+ // deadline meter under the HUD
+ x.fillStyle='#ffffff18';x.fillRect(20,46,W-40,3);x.fillStyle=dl>.6?'#ff4d6d':'#ff5fa2';x.fillRect(20,46,(W-40)*dl,3);
+ x.textAlign='left';let hy=70;
+ if(shieldT>0||boostT>0){const bt=boostT>0,tl=bt?boostT/3.5:Math.min(1,shieldT/6);x.fillStyle=bt?'#ffd23f':'#3ee0b0';x.font=`700 13px ${FONT}`;x.fillText(bt?t('boostL'):t('shield'),22,hy);x.fillRect(22,hy+4,70*tl,3);hy+=22}
+ if(mult()>1){x.fillStyle='#ff5fa2';x.font=`800 15px ${HFONT}`;x.fillText(`${t('streak')} ${combo} · x${mult()}`,22,hy)}}
+function drawOb(o){x.save();x.textAlign='center';
+ if(o.k==='erp'){x.fillStyle='#ff4d6d';rr(o.x,o.y,o.w,o.h,8);x.fill();x.strokeStyle='#fff';x.lineWidth=4;x.lineCap='round';const cx=o.x+o.w/2;x.beginPath();x.moveTo(cx-7,o.y+10);x.lineTo(cx+7,o.y+24);x.moveTo(cx+7,o.y+10);x.lineTo(cx-7,o.y+24);x.stroke();x.fillStyle='#fff';x.font=`700 10px ${FONT}`;x.fillText('ERP',cx,o.y+40)}
+ else if(o.k==='pdf'){const n=Math.floor(o.h/8);for(let i=0;i<n;i++){x.fillStyle=i%2?'#f1ecff':'#d9d2ff';x.fillRect(o.x+(i%3)*2-2,o.y+o.h-(i+1)*8,o.w,7)}x.fillStyle='#ffd23f';x.font=`700 10px ${FONT}`;x.fillText('1386 pg',o.x+o.w/2,o.y-4)}
+ else if(o.k==='pit'){x.fillStyle='#05041a';x.fillRect(o.x,GY,o.w,H-GY);x.fillStyle='#ff5fa2';x.fillRect(o.x-2,GY,4,8);x.fillRect(o.x+o.w-2,GY,4,8);x.font=`700 11px ${FONT}`;x.fillText('HALL TICKET?',o.x+o.w/2,GY+22)}
+ else if(o.k==='ping'){x.fillStyle='#5b5fc7';rr(o.x,o.y,o.w,o.h,10);x.fill();x.fillStyle='#fff';x.font=`700 12px ${FONT}`;x.fillText('Boss: urgent!',o.x+o.w/2,o.y+19);x.fillStyle='#ff4d6d';x.beginPath();x.arc(o.x+o.w-2,o.y+2,7,0,7);x.fill();x.fillStyle='#fff';x.font=`800 9px ${FONT}`;x.fillText('3',o.x+o.w-2,o.y+5)}
+ else{const bob=Math.sin(tm*8+o.x*.02)*2;x.fillStyle='#fff';x.beginPath();x.moveTo(o.x,o.y+12+bob);x.lineTo(o.x+o.w,o.y+bob);x.lineTo(o.x+o.w*.6,o.y+o.h+bob);x.closePath();x.fill();x.fillStyle='#120f33';x.font=`700 9px ${FONT}`;x.fillText('QUIZ',o.x+22,o.y+14+bob)}
+ x.restore()}
+function drawIt(it){const b=Math.sin(tm*6+it.x*.05)*3,X=it.x,Y=it.y+b;x.save();x.textAlign='center';
+ if(it.k==='data'){x.fillStyle='#3ee0b0';x.beginPath();x.arc(X,Y,it.r,0,7);x.fill();x.fillStyle='#0b4d3d';x.font=`700 9px ${FONT}`;x.fillText('1',X,Y+3)}
+ else{x.fillStyle=it.k==='boost'?'#ffd23f33':it.k==='chai'?'#e0a37033':'#7fd1ff33';x.beginPath();x.arc(X,Y,18+Math.sin(tm*5)*2,0,7);x.fill();
+  if(it.k==='chai'){x.fillStyle='#fff';rr(X-9,Y-6,16,15,3);x.fill();x.strokeStyle='#fff';x.lineWidth=2.5;x.beginPath();x.arc(X+8,Y+1,4,-1.4,1.4);x.stroke();x.fillStyle='#b5651d';x.fillRect(X-7,Y-4,12,4);x.strokeStyle='#ffffffaa';x.lineWidth=1.6;x.beginPath();for(const sx of[-4,2]){x.moveTo(X+sx,Y-9);x.quadraticCurveTo(X+sx+3+Math.sin(tm*6)*2,Y-13,X+sx,Y-17)}x.stroke()}
+  else if(it.k==='boost'){x.fillStyle='#ffd23f';bolt(X,Y,11);x.fill()}
+  else{x.fillStyle='#fff';x.beginPath();x.arc(X,Y-1,11,0,Math.PI);x.fill();x.fillStyle='#7fd1ff';x.fillRect(X-12,Y-3,24,3);x.fillStyle='#f4f0e6';x.beginPath();x.ellipse(X,Y-3,10,3,0,Math.PI,0);x.fill()}}
+ x.restore()}
+function drawPlayer(){if(inv>0&&st==='run'&&Math.floor(tm*12)%2)return;const X=P.x,d=P.duck,s=Math.sin(P.run),air=P.air;let Y=P.y;x.save();x.lineCap='round';
+ if(st==='dying'||st==='over'){x.translate(X,Y-30);x.rotate(Math.min(1.4,(.8-dieT)*3));x.translate(-X,-(Y-30))}
+ const sq=P.land>0?P.land*40:0;
+ if(shieldT>0||boostT>0){x.strokeStyle=boostT>0?'#ffd23f':'#3ee0b0';x.lineWidth=3;x.globalAlpha=.7;x.beginPath();x.arc(X,Y-32,40,0,7);x.stroke();x.globalAlpha=1}
+ const hip=d?Y-18:Y-30+sq*.5,sh=d?Y-34:Y-56+sq;
+ x.strokeStyle='#1d2b53';x.lineWidth=7;const a=air?.6:s*.7;
+ x.beginPath();x.moveTo(X,hip);x.lineTo(X+Math.sin(a)*16,Y-2);x.moveTo(X,hip);x.lineTo(X-Math.sin(a)*16,Y-2);x.stroke();
+ x.fillStyle='#fff';x.fillRect(X+Math.sin(a)*16-5,Y-5,11,5);x.fillRect(X-Math.sin(a)*16-5,Y-5,11,5);
+ x.fillStyle='#ff5fa2';rr(X-24,sh+2,14,24,4);x.fill();
+ x.fillStyle='#ffd23f';rr(X-12,sh,24,hip-sh+4,8);x.fill();
+ x.fillStyle='#120f33';x.font=`800 8px ${FONT}`;x.textAlign='center';x.fillText('DSE',X,sh+14);
+ x.strokeStyle='#e0a370';x.lineWidth=5;x.beginPath();x.moveTo(X+4,sh+6);x.lineTo(X+16+Math.cos(P.run)*4,sh+16);x.stroke();
+ x.fillStyle='#9aa3b5';x.fillRect(X+12,sh+12,16,11);x.fillStyle='#7fd1ff';x.fillRect(X+14,sh+14,12,6);
+ const hy=sh-13;x.fillStyle='#e0a370';x.beginPath();x.arc(X+2,hy,12,0,7);x.fill();
+ x.fillStyle='#1a1a2e';x.beginPath();x.arc(X+1,hy-4,12,Math.PI,0);x.fill();
+ x.strokeStyle='#120f33';x.lineWidth=1.8;x.beginPath();x.arc(X+6,hy,3.5,0,7);x.moveTo(X+15.5,hy);x.arc(X+12,hy,3.5,0,7);x.stroke();
+ x.fillStyle='#120f33';x.fillRect(X+5,hy-.5,2,2);x.fillRect(X+11,hy-.5,2,2);
+ x.beginPath();if(sleepT>0){x.moveTo(X+6,hy+7);x.lineTo(X+12,hy+7)}else if(st==='dying'||st==='over'||inv>0){x.arc(X+9,hy+9,3,Math.PI,0)}else x.arc(X+9,hy+6,3,0,Math.PI);x.stroke();
+ if(dl>.6&&st==='run'){x.fillStyle='#7fd1ff';x.beginPath();x.arc(X-9,hy-2+Math.sin(tm*9)*2,2.4,0,7);x.fill()}
+ x.restore()}
+function drawDeadline(){const X=-28+dl*125+Math.sin(tm*10)*3,Y=GY-60;x.save();
+ x.strokeStyle='#ff4d6d';x.lineWidth=6;x.beginPath();x.moveTo(X+20,Y+50);x.lineTo(X+12+Math.sin(tm*14)*8,GY);x.moveTo(X+40,Y+50);x.lineTo(X+48-Math.sin(tm*14)*8,GY);x.stroke();
+ x.fillStyle='#ff4d6d';x.beginPath();x.arc(X+30,Y+20,40,0,7);x.fill();
+ x.fillStyle='#ffd23f';x.beginPath();x.arc(X+5,Y-18,10,0,7);x.arc(X+55,Y-18,10,0,7);x.fill();
+ x.fillStyle='#fff';x.beginPath();x.arc(X+30,Y+20,31,0,7);x.fill();
+ x.fillStyle='#120f33';x.font=`800 15px ${HFONT}`;x.textAlign='center';x.fillText('11:59',X+30,Y+36);
+ x.beginPath();x.moveTo(X+14,Y+2);x.lineTo(X+26,Y+8);x.lineTo(X+14,Y+12);x.fill();x.beginPath();x.moveTo(X+46,Y+2);x.lineTo(X+34,Y+8);x.lineTo(X+46,Y+12);x.fill();
+ if(dl>.6){x.font=`700 11px ${FONT}`;x.fillStyle='#ff4d6d';x.fillText(lang==='en'?'GOTCHA!!':'PAKDA!!',X+30,Y-36)}
+ x.restore()}
+function loop(ts){if(st!=='run'&&st!=='dying')return;const raw=(ts-lastT)/1000||0,dt=Math.min(.05,raw);lastT=ts;
+ // adaptive quality: if frames stay slow for ~2 s, drop to 1x pixels once
+ if(!lowered&&DPR>1&&raw>0&&raw<.25){frameAvg=frameAvg*.95+raw*1000*.05;if(++frameN>120&&frameAvg>24){lowered=true;DPR=1;size(true)}}
+ update(dt);if(st==='run'||st==='dying'){draw();requestAnimationFrame(loop)}}
+
+/* pause */
+const pBtn=$('#pauseBtn');pBtn.innerHTML=IC.pause;
+function pause(){if(st!=='run')return;st='pause';pauseAt=performance.now();musicStop();if(AU.ctx&&AU.ctx.suspend)AU.ctx.suspend();$('#pauseOv').classList.remove('hide');pBtn.innerHTML=IC.play;P.held=0;P.duck=0;duckHold=0;$('#resumeBtn').focus({preventScroll:true})}
+function resume(){if(st!=='pause')return;st='run';pausedMs+=performance.now()-pauseAt;$('#pauseOv').classList.add('hide');pBtn.innerHTML=IC.pause;musicStart(false);lastT=performance.now();requestAnimationFrame(loop)}
+pBtn.onclick=()=>st==='run'?pause():resume();
+$('#resumeBtn').onclick=resume;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+addEventListener('blur',()=>{if(FINE)pause()});
+
+/* ================= LEADERBOARD BACKENDS ================= */
+// 1) claude.ai artifact database  2) Supabase (on FileDost)  3) this device only
+const TEAMKEYS=['dse','bits','pro','student','public'];
+let pid=store.get('dd-pid','');if(!/^[0-9a-f-]{36}$/.test(pid)){pid=(crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)}));store.set('dd-pid',pid)}
+const CFG=window.DD_CFG||{};const SB=/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(CFG.url||'')&&CFG.key&&CFG.key.indexOf('__')!==0?CFG:null;
+const BE={kind:SB?'supabase':'local',art:null,uid:null};
+(async()=>{try{if(SB||!window.claude)return;const d=await claude.use('db'),u=await claude.use('user');if(!d||!u)return;BE.uid=await u.id();BE.art=d;BE.kind='artifact'}catch(e){}})();
+async function beSave(rec){
+ if(BE.kind==='supabase'){const r=await fetch(SB.url+'/rest/v1/dd_scores',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+SB.key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({player_id:pid,name:rec.name,team:rec.team,score:rec.score,duration_s:rec.dur})});if(!r.ok)throw new Error(r.status);return}
+ if(BE.kind==='artifact'){const ref=BE.art.doc('scores/'+BE.uid);const cur=await ref.get();const old=cur.exists?cur.data():null;if(!old||rec.score>(old.best||0)||old.name!==rec.name||old.team!==rec.team)await ref.set({name:rec.name,team:rec.team,best:Math.max(rec.score,old&&old.best||0),at:Date.now()});return}
+ throw new Error('local')}
+async function beTop(team){
+ if(BE.kind==='supabase'){let u=SB.url+'/rest/v1/dd_leaderboard?select=player_id,name,team,score&order=score.desc&limit=50';if(team)u+='&team=eq.'+team;const r=await fetch(u,{headers:{apikey:SB.key,Authorization:'Bearer '+SB.key}});if(!r.ok)throw new Error(r.status);return(await r.json()).map(o=>({me:o.player_id===pid,name:o.name,team:o.team,score:o.score}))}
+ if(BE.kind==='artifact'){const q=await BE.art.collection('scores').orderBy('best','desc').limit(100).get();return q.docs.map(s=>({id:s.id,...s.data()})).filter(o=>!team||o.team===team).slice(0,50).map(o=>({me:o.id===BE.uid,name:o.name,team:o.team,score:o.best}))}
+ return null}
+const BAD=/(chut|bhosd|madarc|behenc|lund|gaand|randi|fuck|shit|bitch|asshole|nigg)/i;
+const cleanName=s=>{s=(s||'').replace(/[<>]/g,'').replace(/\s+/g,' ').trim().slice(0,16);return !s||BAD.test(s)?t('anon'):s};
+const teamLabel=k=>t('teams')[Math.max(0,TEAMKEYS.indexOf(k))];
+
+/* ================= SCREENS ================= */
+function applyLang(){document.documentElement.lang=lang==='en'?'en':'hi';for(const b of document.querySelectorAll('#langBtn,.lang2'))b.textContent=lang==='en'?'Hinglish':'English';
+ for(const e of document.querySelectorAll('[data-t]'))e.innerHTML=t(e.dataset.t);
+ $('#lbBtn').innerHTML=IC.trophy+' '+esc(t('lbBtn'));$('#resumeBtn').innerHTML=IC.play+' '+esc(t('resume'));
+ bJ.innerHTML=IC.up+esc(t('jumpB'));bD.innerHTML=IC.down+esc(t('duckB'));
+ $('#nm').placeholder=t('namePh');const tv=$('#tm').value||store.get('dd-team','dse');$('#tm').innerHTML=TEAMKEYS.map((k,i)=>`<option value="${k}">${esc(t('teams')[i])}</option>`).join('');$('#tm').value=tv;
+ $('#how').innerHTML=t('how').map(([a,b])=>`<div><b>${esc(a)}</b>: ${esc(b)}</div>`).join('');
+ if(!$('#over').classList.contains('hide')&&lastRun)renderOver();if(!$('#lb').classList.contains('hide'))renderLB();if(st!=='run')draw()}
+document.querySelector('.lang2').onclick=$('#langBtn').onclick=()=>{lang=lang==='en'?'hi':'en';store.set('dd-lang',lang);applyLang()};
+$('#nm').value=store.get('dd-name','');
+let me={name:'',team:'dse'};
+function begin(){me.name=cleanName($('#nm').value);me.team=$('#tm').value;store.set('dd-name',$('#nm').value.trim());store.set('dd-team',me.team);
+ for(const id of ['start','over','lb'])$('#'+id).classList.add('hide');$('#pauseOv').classList.add('hide');pBtn.innerHTML=IC.pause;pBtn.classList.remove('hide');
+ if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+ reset();st='run';runStart=performance.now();lastT=performance.now();musicStart(true);requestAnimationFrame(loop)}
+$('#goBtn').onclick=begin;
+let lastRun=null;
+function die(){if(st!=='run')return;st='dying';dieT=.8;evOn=null;$('#ev').classList.add('hide');slow=1;musicStop();musicDuck(0);P.held=0;if(!RM)shake=.5;sfx('over')}
+function gameOver(){st='over';pBtn.classList.add('hide');draw();
+ const s=Math.floor(score),dur=Math.max(3,Math.round((performance.now()-runStart)/1000)),played=Math.round(rt);const nb=s>best;if(nb){best=s;store.set('dd-best',String(s))}
+ let hist=[];try{hist=JSON.parse(store.get('dd-hist','[]'))}catch(e){}hist.push({n:me.name,s,d:Date.now()});hist=hist.sort((a,b)=>b.s-a.s).slice(0,10);store.set('dd-hist',JSON.stringify(hist));
+ lastRun={s,dur,played,nb,cause:lastCause,stats:{...stats},save:'pending',guard:performance.now()+650};renderOver();
+ if(BE.kind==='local'){lastRun.save='local';renderOver()}
+ else if(!nb){lastRun.save='notbest';renderOver()}
+ else beSave({name:me.name,team:me.team,score:s,dur}).then(()=>{lastRun.save='ok';renderOver()}).catch(()=>{lastRun.save='fail';renderOver()})}
+function titleFor(s){const L=lang==='en'?2:1;return TITLES.find(r=>s>=r[0])[L]}
+function shareText(){const r=lastRun,[ti]=titleFor(r.s),acc=r.stats.quizT?Math.round(r.stats.quiz/r.stats.quizT*100)+'%':'-';const url=ON_FD?location.origin+'/deadline-daud':'';
+ return `Deadline Daud\n${me.name}: ${r.s} · ${ti}\n${t('qa')} ${acc} · ${t('dp')} ${r.stats.data}\n${t('share')}${url?'\n'+url:''}`}
+function renderOver(){const r=lastRun,[ti,de]=titleFor(r.s),acc=r.stats.quizT?Math.round(r.stats.quiz/r.stats.quizT*100)+'%':'-',L=lang==='en'?1:0;
+ const sv={pending:t('saving'),ok:t('saved'),fail:t('saveFail'),local:t('localOnly'),notbest:t('notBest')}[r.save];
+ const wait=r.guard-performance.now(),canShare=!!navigator.share&&!FINE;
+ const mm=Math.floor(r.played/60),ss=String(r.played%60).padStart(2,'0');
+ $('#overP').innerHTML=`<h2>${esc(ti)}</h2><p>${esc(de)}${r.nb?' <b style="color:#ffd23f">'+esc(t('newBest'))+'</b>':''}</p><div class="cause">${esc(CAUSE[r.cause][L])}</div>
+ <div class="stats"><div>${t('sc')}<b>${r.s}</b></div><div>${t('tm')}<b>${mm}:${ss}</b></div><div>${t('qa')}<b>${acc}</b></div><div>${t('bs')}<b>${best}</b></div><div>${t('dp')}<b>${r.stats.data}</b></div><div>${t('streak')}<b>${r.stats.maxCombo}</b></div></div>
+ <div class="tip">${esc(TIP[r.cause][L])}</div>
+ <p>${esc(sv)}</p><div class="row"><button class="go" id="again" style="margin-top:0;flex:2"${wait>0?' disabled':''}>${IC.again} ${t('again')}</button><button class="ghost sq" id="lb2" aria-label="Leaderboard" style="flex:1">${IC.trophy}</button></div>
+ <div class="row"><button class="ghost" id="cp" style="flex:1">${canShare?IC.share+' '+t('shareB'):t('copy')}</button></div>`;
+ $('#over').classList.remove('hide');$('#again').onclick=begin;$('#lb2').onclick=showLB;
+ if(wait>0)setTimeout(()=>{const a=$('#again');if(a){a.disabled=false;if(FINE)a.focus({preventScroll:true})}},wait);
+ $('#cp').onclick=()=>{const txt=shareText();if(canShare){navigator.share({text:txt}).catch(()=>{});return}
+  navigator.clipboard.writeText(txt).then(()=>$('#cp').textContent=t('copied')).catch(()=>$('#cp').textContent=t('copyFail'))}}
+let lbTab='all';
+async function renderLB(){const tabs=`<div class="tabs"><button data-tab="all" class="${lbTab==='all'?'on':''}">${t('all')}</button><button data-tab="dse" class="${lbTab==='dse'?'on':''}">${t('batch')}</button><button data-tab="mine" class="${lbTab==='mine'?'on':''}">${t('mine')}</button></div>`;
+ const shell=b=>{$('#lbP').innerHTML=`<h2>${IC.trophy} ${t('lbTitle')}</h2><p>${t('lbSub')}</p>${tabs}${b}<div class="row"><button class="go" id="lbGo" style="margin-top:0;flex:2">${IC.play} ${t('play')}</button><button class="ghost" id="lbX" style="flex:1">${t('closeB')}</button></div>`;$('#lbGo').onclick=begin;$('#lbX').onclick=closeLB};
+ const rank=i=>i<3?`<span class="rk rk${i+1}">${i+1}</span>`:i+1;
+ const table=rows=>rows.length?`<table class="lbt">${rows.map((o,i)=>`<tr class="${o.me?'me':''}"><td>${rank(i)}</td><td>${esc(o.name)}<div class="t">${esc(o.team?teamLabel(o.team):'')}</div></td><td>${esc(Math.floor(+o.score||0))}</td></tr>`).join('')}</table>`:`<p>${t('empty')}</p>`;
+ if(lbTab==='mine'||BE.kind==='local'){let h=[];try{h=JSON.parse(store.get('dd-hist','[]'))}catch(e){}shell((BE.kind==='local'&&lbTab!=='mine'?`<p>${t('localOnly')}</p>`:'')+table(h.map(o=>({name:o.n,score:o.s,me:1}))));return}
+ shell(`<p>${t('loading')}</p>`);const tab=lbTab;try{const rows=await beTop(tab==='dse'?'dse':null);if(tab===lbTab&&!$('#lb').classList.contains('hide'))shell(table(rows))}catch(e){if(tab===lbTab)shell(`<p>${t('lbErr')}</p>`)}}
+$('#lbP').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){lbTab=b.dataset.tab;renderLB()}});
+function showLB(){if(st==='run'||st==='dying')return;if(st==='pause')return;$('#start').classList.add('hide');$('#over').classList.add('hide');$('#lb').classList.remove('hide');renderLB()}
+function closeLB(){$('#lb').classList.add('hide');(st==='over'&&lastRun?$('#over'):$('#start')).classList.remove('hide')}
+$('#lbBtn').onclick=showLB;
+
+/* boot */
+let rzT;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{if(size()&&st!=='run'&&st!=='dying'){if(st==='idle')reset();draw()}},120)});
+size(true);reset();applyLang();
+(function idle(){if(st==='idle'){if(!document.hidden&&!$('#start').classList.contains('hide')){dist+=2;P.run+=.25;tm+=.016;draw()}requestAnimationFrame(idle)}})();
+document.fonts&&document.fonts.ready.then(()=>{if(st!=='run')draw()});
+}
+</script>
+</body>
+</html>
