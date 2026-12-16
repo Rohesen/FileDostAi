@@ -1045,16 +1045,22 @@ async def manifest():
     return Response(body, media_type="application/manifest+json")
 
 
-# Deadline Daud: a small browser game (static/games/deadline-daud). It runs fully in the browser;
+# Atira se Bhaago (formerly Deadline Daud): a small browser game (static/games/atira-se-bhaago). It runs fully in the browser;
 # only its optional leaderboard talks to Supabase, straight from the browser. Set SUPABASE_URL
 # (https://<project>.supabase.co) and SUPABASE_ANON_KEY to switch the leaderboard on; without them
 # the game keeps scores on the player's device. This page alone may connect to that one address.
-_GAME_FILE = os.path.join(STATIC_DIR, "games", "deadline-daud", "index.html")
+_GAME_FILE = os.path.join(STATIC_DIR, "games", "atira-se-bhaago", "index.html")
 _SUPABASE_URL_RE = re.compile(r"^https://[a-z0-9-]+\.supabase\.co$")
 
 
-@app.api_route("/deadline-daud", methods=["GET", "HEAD"], response_class=HTMLResponse)
-async def deadline_daud():
+@app.api_route("/deadline-daud", methods=["GET", "HEAD"])
+async def deadline_daud_redirect(request: Request):
+    q = request.url.query
+    return RedirectResponse("/atira-se-bhaago" + ("?" + q if q else ""), status_code=301)
+
+
+@app.api_route("/atira-se-bhaago", methods=["GET", "HEAD"], response_class=HTMLResponse)
+async def atira_se_bhaago():
     url = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
     key = os.environ.get("SUPABASE_ANON_KEY", "").strip()
     if not (_SUPABASE_URL_RE.match(url) and re.fullmatch(r"[A-Za-z0-9._-]+", key or "-")):

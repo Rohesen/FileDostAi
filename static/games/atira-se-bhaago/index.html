@@ -121,7 +121,7 @@ footer a{color:var(--hl)}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-const ON_FD=location.pathname.indexOf('/deadline-daud')===0||location.pathname.indexOf('/static/games/')===0;
+const ON_FD=location.pathname.indexOf('/atira-se-bhaago')===0||location.pathname.indexOf('/deadline-daud')===0||location.pathname.indexOf('/static/games/')===0;
 if(!ON_FD){const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Inter:wght@400;600;700&display=swap';document.head.appendChild(l)}
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const FINE=matchMedia('(hover:hover) and (pointer:fine)').matches;
@@ -609,7 +609,7 @@ function gameOver(){st='over';pBtn.classList.add('hide');draw();
  else if(!nb){lastRun.save='notbest';renderOver()}
  else beSave({name:me.name,team:me.team,score:s,dur}).then(()=>{lastRun.save='ok';renderOver()}).catch(()=>{lastRun.save='fail';renderOver()})}
 function titleFor(s){const L=lang==='en'?2:1;return TITLES.find(r=>s>=r[0])[L]}
-function shareText(){const r=lastRun,[ti]=titleFor(r.s),acc=r.stats.quizT?Math.round(r.stats.quiz/r.stats.quizT*100)+'%':'-';const url=ON_FD?location.origin+'/deadline-daud':'';
+function shareText(){const r=lastRun,[ti]=titleFor(r.s),acc=r.stats.quizT?Math.round(r.stats.quiz/r.stats.quizT*100)+'%':'-';const url=ON_FD?location.origin+'/atira-se-bhaago':'';
  return `Atira se Bhaago\n${me.name}: ${r.s} · ${ti}\n${t('qa')} ${acc} · ${t('dp')} ${r.stats.data}\n${t('share')}${url?'\n'+url:''}`}
 function renderOver(){const r=lastRun,[ti,de]=titleFor(r.s),acc=r.stats.quizT?Math.round(r.stats.quiz/r.stats.quizT*100)+'%':'-',L=lang==='en'?1:0;
  const sv={pending:t('saving'),ok:t('saved'),fail:t('saveFail'),local:t('localOnly'),notbest:t('notBest')}[r.save];

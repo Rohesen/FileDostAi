@@ -1,4 +1,4 @@
--- Deadline Daud leaderboard. Run once in Supabase: SQL Editor > New query > paste > Run.
+-- Atira se Bhaago (formerly Deadline Daud) leaderboard. Run once in Supabase: SQL Editor > New query > paste > Run.
 -- Players can only ADD scores (never edit or delete). The public reads a view that keeps
 -- each player's best score, so the table itself stays private.
 
