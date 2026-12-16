@@ -15,6 +15,8 @@ create table if not exists public.dd_scores (
 );
 
 alter table public.dd_scores enable row level security;
+revoke all on public.dd_scores from anon, authenticated;
+grant insert on public.dd_scores to anon, authenticated;
 
 drop policy if exists "anyone can add a score" on public.dd_scores;
 create policy "anyone can add a score" on public.dd_scores
