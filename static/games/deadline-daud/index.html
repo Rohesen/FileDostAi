@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#120f33">
-<title>Deadline Daud</title>
-<meta name="claude:search" content="An endless runner game where a working student with a laptop runs from a giant 11:59 PM deadline clock, jumping over error boxes and PDF stacks, ducking boss pings and answering quick machine learning and statistics pop quizzes. It has chiptune music made in the browser, an English or Hinglish switch and a shared leaderboard. Night city look with neon yellow and pink.">
-<meta name="description" content="Deadline Daud: run from the 11:59 PM deadline. A free browser game for working students, with ML and stats pop quizzes and a leaderboard.">
+<title>Atira se Bhaago</title>
+<meta name="claude:search" content="An endless runner game where a working M.Tech data science student runs from Atira, a demon of training loss, jumping over error boxes and PDF stacks, ducking boss pings and answering quick machine learning and statistics pop quizzes. It has chiptune music made in the browser, an English or Hinglish switch and a shared leaderboard. Night city look with neon yellow and pink.">
+<meta name="description" content="Atira se Bhaago: run from Atira, the demon of training loss. A free browser game for data science students, with ML and stats pop quizzes and a leaderboard.">
 <script>window.DD_CFG={url:"__SUPABASE_URL__",key:"__SUPABASE_ANON_KEY__"};</script>
 <style>
 @font-face{font-family:"Mukta";font-weight:800;font-display:swap;src:url(/static/fonts/mukta-latin-800-normal.woff2) format("woff2")}
@@ -70,7 +70,7 @@ canvas{display:block;width:100%;height:auto}
 @media (hover:hover) and (pointer:fine){.ctl{display:none}}
 </style>
 <header>
-  <div><h1>Deadline Daud</h1><p data-t="tag"></p></div>
+  <div><h1>Atira se Bhaago</h1><p data-t="tag"></p></div>
   <div class="tools"><button class="ghost" id="langBtn" aria-label="Language"></button><button class="ghost sq" id="muteBtn" aria-label="Sound"></button><button class="ghost sq hide" id="pauseBtn" aria-label="Pause"></button><button class="ghost" id="lbBtn"></button></div>
 </header>
 <div id="stage">
@@ -141,11 +141,11 @@ const IC={
 /* ================= TEXT (English + Hinglish) ================= */
 let lang=store.get('dd-lang','hi');
 const T={
- tag:['Office + M.Tech + 11:59 PM. Bhaago, warna deadline pakad legi.','Office + Master\'s + 11:59 PM. Run, or the deadline gets you.'],
+ tag:['Office + M.Tech + Atira. Bhaago, warna Loss ki demon pakad legi.','Office + Master\'s + Atira. Run, or the demon of loss gets you.'],
  lbBtn:['Leaderboard','Leaderboard'],
  jumpB:['Jump','Jump'],duckB:['Duck','Duck'],
  ready:['Ready ho?','Ready?'],
- intro:['Tum ek working student ho: laptop bag, office calls, assignment deadlines. Peeche se aa rahi hai <b style="color:var(--pink)">11:59 PM</b> wali ghadi. Data points collect karo, pop quiz solve karo, score banao.','You are a working student with a laptop bag, office calls and assignment deadlines. Behind you comes the <b style="color:var(--pink)">11:59 PM</b> clock. Collect data points, ace the pop quizzes, set a high score.'],
+ intro:['Tum ek working M.Tech DSE student ho: laptop bag, office calls, assignments. Peeche pad gayi hai <b style="color:var(--pink)">Atira</b>, training loss ki demon. Har galti pe loss badhta hai aur wo paas aati hai. Data points collect karo, quiz sahi karo, chai piyo, loss kam rakho.','You are a working M.Tech data science student with a laptop bag, office calls and assignments. Behind you floats <b style="color:var(--pink)">Atira</b>, the demon of training loss. Every mistake raises the loss and brings her closer. Collect data points, ace the quizzes, drink chai, keep the loss low.'],
  namePh:['Tumhara naam','Your name'],
  go:['Bhaago!','Run!'],
  how:[[['Jump','tap / Space / ↑. Hawa mein dobara = double jump. Lamba dabao = ooncha jump'],['Duck','↓ / neeche swipe / Duck button. Hawa mein duck = seedha neeche'],['Kudo','ERP error box, PDF stack, hall ticket ka gaddha'],['Jhuko','Boss ping, quiz plane'],['Collect','hare data points (ek bhi na chhoote toh x2, x3 streak), chai, boost, dahi-cheeni'],['Pop-ups','jawab tap karo ya 1 / 2 / 3 dabao. P = pause']],
@@ -154,7 +154,7 @@ const T={
  foot:['Fan-made by Raj (BITS WILP M.Tech DSE). Koi asli professor, boss ya portal is game mein harm nahi hua. Music bhi isi browser mein banta hai.','Fan-made by Raj (BITS WILP M.Tech DSE). No real professor, boss or portal was harmed. The music is made live in your browser.'],
  sem:[['Sem 2','Sem 3','Sem 4: Dissertation','Convocation','PhD??'],['Semester 2','Semester 3','Sem 4: Dissertation','Graduation','PhD??']],
  unlocked:['unlocked!','unlocked!'],
- lr:['learning rate','learning rate'],
+ lossL:['training loss','training loss'],
  quizWho:['Stats Ma\'am · Pop Quiz!','Stats Professor · Pop quiz!'],
  pollWho:['DMML Sir · Live webinar','Data Mgmt Professor · Live webinar'],
  pingWho:['Manager · Teams','Manager · Teams'],
@@ -176,7 +176,7 @@ const T={
  timePing:['Boss: "Seen kiya, reply nahi?"','Boss: "Seen and no reply?"'],
  awake:['Jaag gaye +60','Wide awake +60'],
  dozing:['Zzz… screen dhundhli ho gayi','Zzz… everything goes dim'],
- chai:['Chai! Deadline thodi door','Chai! Deadline pushed back'],
+ chai:['Chai! Loss kam, Atira peeche','Chai! Loss down, Atira falls back'],
  boost:['Gradient Boost!','Gradient Boost!'],
  dahi:['Dahi-cheeni shield (Paaji approved) +1 life','Lucky curd bowl shield +1 life'],
  close:['Bal bal bache! +15','Close call! +15'],
@@ -200,10 +200,10 @@ const T={
  anon:['Anonymous Runner','Anonymous Runner'],
 };
 const t=k=>{const v=T[k];return v?v[lang==='en'?1:0]:k};
-const CAUSE={erp:['ERP ne kaha: "Payment aggregator not assigned."','The portal said: "Payment provider not assigned."'],pdf:['1386 page ki PDF ke neeche dab gaye','Crushed under a 1386-page PDF'],pit:['Hall ticket nahi mila, gaddhe mein gir gaye','No hall ticket. Fell in the pit'],ping:['Boss ne "quick call" pe kheench liya','Pulled into a "quick call" by the boss'],plane:['Pop quiz ka plane seedha muh pe','A pop quiz plane, right in the face'],soft:['Deadline ne pakad liya','The deadline caught you']};
+const CAUSE={erp:['ERP ne kaha: "Payment aggregator not assigned."','The portal said: "Payment provider not assigned."'],pdf:['1386 page ki PDF ke neeche dab gaye','Crushed under a 1386-page PDF'],pit:['Hall ticket nahi mila, gaddhe mein gir gaye','No hall ticket. Fell in the pit'],ping:['Boss ne "quick call" pe kheench liya','Pulled into a "quick call" by the boss'],plane:['Pop quiz ka plane seedha muh pe','A pop quiz plane, right in the face'],soft:['Loss explode ho gaya, Atira ne pakad liya','Your loss exploded and Atira caught you']};
 // one practical tip per cause, shown on the game-over screen
-const TIP={erp:['Tip: tap jaldi karo. Lamba dabaoge toh jump ooncha hoga.','Tip: jump a little earlier. Hold the button for a higher jump.'],pdf:['Tip: oonche PDF stack ke liye button thoda der dabaye rakho, ya hawa mein dobara tap karo.','Tip: hold jump longer for tall PDF stacks, or tap again in the air.'],pit:['Tip: gaddhe ke kinare pe jump karo. Lamba gaddha = lamba dabao.','Tip: jump at the edge of the pit. Long pit = hold longer.'],ping:['Tip: Boss ping aur plane ke neeche duck karo (↓ ya neeche swipe).','Tip: duck under boss pings and planes (↓ or swipe down).'],plane:['Tip: plane dikhe toh duck karo. Hawa mein ho toh duck = seedha neeche.','Tip: duck when you see a plane. In the air, duck drops you fast.'],soft:['Tip: chai pakdo aur quiz sahi karo, deadline peeche jaati hai.','Tip: grab chai and get quizzes right to push the deadline back.']};
-const TITLES=[[18000,['PhD Material','Deadline ko hi deadline de di.'],['PhD Material','You gave the deadline a deadline.']],[11000,['Convocation Pakki','Degree ghar pe Free Home Delivery.'],['Graduation Locked','Degree delivered to your door, free.']],[6000,['Dissertation Survivor','Sem 4 tak pahunch gaye. Respect.'],['Dissertation Survivor','You made it to Sem 4. Respect.']],[2500,['Sem 3 Unlocked','Bhai paas ho aap.'],['Semester 3 Unlocked','Congrats, you passed.']],[1000,['Makeup Exam Material','Regular miss, makeup mein dekh lenge.'],['Makeup Exam Material','Missed the regular, see you at the makeup.']],[0,['Deadline ne Pakad Liya','11:59 PM 1, Tum 0.'],['Caught by the Deadline','11:59 PM 1, You 0.']]];
+const TIP={erp:['Tip: tap jaldi karo. Lamba dabaoge toh jump ooncha hoga.','Tip: jump a little earlier. Hold the button for a higher jump.'],pdf:['Tip: oonche PDF stack ke liye button thoda der dabaye rakho, ya hawa mein dobara tap karo.','Tip: hold jump longer for tall PDF stacks, or tap again in the air.'],pit:['Tip: gaddhe ke kinare pe jump karo. Lamba gaddha = lamba dabao.','Tip: jump at the edge of the pit. Long pit = hold longer.'],ping:['Tip: Boss ping aur plane ke neeche duck karo (↓ ya neeche swipe).','Tip: duck under boss pings and planes (↓ or swipe down).'],plane:['Tip: plane dikhe toh duck karo. Hawa mein ho toh duck = seedha neeche.','Tip: duck when you see a plane. In the air, duck drops you fast.'],soft:['Tip: chai pakdo aur quiz sahi karo, loss kam hota hai aur Atira peeche jaati hai.','Tip: grab chai and get quizzes right to lower the loss and push Atira back.']};
+const TITLES=[[18000,['PhD Material','Atira ko hi overfit kar diya.'],['PhD Material','You made Atira overfit.']],[11000,['Convocation Pakki','Degree ghar pe Free Home Delivery.'],['Graduation Locked','Degree delivered to your door, free.']],[6000,['Dissertation Survivor','Sem 4 tak pahunch gaye. Respect.'],['Dissertation Survivor','You made it to Sem 4. Respect.']],[2500,['Sem 3 Unlocked','Bhai paas ho aap.'],['Semester 3 Unlocked','Congrats, you passed.']],[1000,['Makeup Exam Material','Regular miss, makeup mein dekh lenge.'],['Makeup Exam Material','Missed the regular, see you at the makeup.']],[0,['Atira ne Pakad Liya','Atira 1, Tum 0.'],['Caught by Atira','Atira 1, You 0.']]];
 // quiz: [question hi, question en, correct hi, correct en, wrong hi, wrong en]
 const QUIZ=[
 ['Sample variance mein divide karte hain…','Sample variance divides by…','n − 1','n − 1','n','n'],
@@ -458,7 +458,7 @@ function draw(){
  x.fillStyle='#1a1640';x.fillRect(-20,GY,W+40,H-GY+20);x.fillStyle='#ffd23f';for(let i=-(dist%80);i<W;i+=80)x.fillRect(i,GY+30,40,4);x.fillStyle='#3b3490';x.fillRect(-20,GY,W+40,4);
  if(boostT>0){x.strokeStyle='#ffd23f55';x.lineWidth=2;x.beginPath();for(let i=0;i<9;i++){const yy=(i*53+tm*900)%(GY-20)+10,xx=W-((i*197+tm*1400)%(W+200));x.moveTo(xx,yy);x.lineTo(xx+70,yy)}x.stroke()}
  for(const o of obs)drawOb(o);for(const it of items)drawIt(it);
- drawDeadline();drawPlayer();
+ drawAtira();drawPlayer();
  for(const p of parts){x.globalAlpha=Math.max(0,p.l/.7);x.fillStyle=p.c;x.fillRect(p.x,p.y,4,4)}x.globalAlpha=1;
  x.restore();
  if(sleepT>0){const a=Math.min(.82,sleepT/5*.9+.2);const rg=x.createRadialGradient(P.x+60,GY-60,40,P.x+60,GY-60,W*.7);rg.addColorStop(0,`rgba(5,4,20,${a*.4})`);rg.addColorStop(1,`rgba(5,4,20,${a})`);x.fillStyle=rg;x.fillRect(0,0,W,H);x.fillStyle='#b9b3ea';x.font=`800 22px ${HFONT}`;x.textAlign='center';x.fillText('Z z z',P.x+30,P.y-90-Math.sin(tm*3)*6);x.textAlign='left'}
@@ -469,8 +469,8 @@ function draw(){
  x.font=`800 20px ${HFONT}`;x.textAlign='left';x.fillText(Math.floor(score),44,38);
  x.fillStyle='#fff';x.font=`600 13px ${FONT}`;x.fillText(t('sem')[stageN],W<560?118:140,35);
  for(let i=0;i<3;i++)heart(W-80+i*24,22,16,i<lives);
- if(W>=640){x.textAlign='right';x.font=`600 12px ${FONT}`;x.fillStyle='#b9b3ea';x.fillText(t('lr')+' '+(speed/27000).toFixed(4),W-104,35)}
- // deadline meter under the HUD
+ x.textAlign='right';x.font=`700 12px ${FONT}`;x.fillStyle=dl>.6?'#ff4d6d':'#b9b3ea';x.fillText((W>=640?t('lossL'):'loss')+' '+(dl*2.3).toFixed(2),W-104,35);
+ // loss meter under the HUD (how close Atira is)
  x.fillStyle='#ffffff18';x.fillRect(20,46,W-40,3);x.fillStyle=dl>.6?'#ff4d6d':'#ff5fa2';x.fillRect(20,46,(W-40)*dl,3);
  x.textAlign='left';let hy=70;
  if(shieldT>0||boostT>0){const bt=boostT>0,tl=bt?boostT/3.5:Math.min(1,shieldT/6);x.fillStyle=bt?'#ffd23f':'#3ee0b0';x.font=`700 13px ${FONT}`;x.fillText(bt?t('boostL'):t('shield'),22,hy);x.fillRect(22,hy+4,70*tl,3);hy+=22}
@@ -509,14 +509,46 @@ function drawPlayer(){if(inv>0&&st==='run'&&Math.floor(tm*12)%2)return;const X=P
  x.beginPath();if(sleepT>0){x.moveTo(X+6,hy+7);x.lineTo(X+12,hy+7)}else if(st==='dying'||st==='over'||inv>0){x.arc(X+9,hy+9,3,Math.PI,0)}else x.arc(X+9,hy+6,3,0,Math.PI);x.stroke();
  if(dl>.6&&st==='run'){x.fillStyle='#7fd1ff';x.beginPath();x.arc(X-9,hy-2+Math.sin(tm*9)*2,2.4,0,7);x.fill()}
  x.restore()}
-function drawDeadline(){const X=-28+dl*125+Math.sin(tm*10)*3,Y=GY-60;x.save();
- x.strokeStyle='#ff4d6d';x.lineWidth=6;x.beginPath();x.moveTo(X+20,Y+50);x.lineTo(X+12+Math.sin(tm*14)*8,GY);x.moveTo(X+40,Y+50);x.lineTo(X+48-Math.sin(tm*14)*8,GY);x.stroke();
- x.fillStyle='#ff4d6d';x.beginPath();x.arc(X+30,Y+20,40,0,7);x.fill();
- x.fillStyle='#ffd23f';x.beginPath();x.arc(X+5,Y-18,10,0,7);x.arc(X+55,Y-18,10,0,7);x.fill();
- x.fillStyle='#fff';x.beginPath();x.arc(X+30,Y+20,31,0,7);x.fill();
- x.fillStyle='#120f33';x.font=`800 15px ${HFONT}`;x.textAlign='center';x.fillText('11:59',X+30,Y+36);
- x.beginPath();x.moveTo(X+14,Y+2);x.lineTo(X+26,Y+8);x.lineTo(X+14,Y+12);x.fill();x.beginPath();x.moveTo(X+46,Y+2);x.lineTo(X+34,Y+8);x.lineTo(X+46,Y+12);x.fill();
- if(dl>.6){x.font=`700 11px ${FONT}`;x.fillStyle='#ff4d6d';x.fillText(lang==='en'?'GOTCHA!!':'PAKDA!!',X+30,Y-36)}
+function drawAtira(){
+ // Atira, the demon of Loss: floats behind the player, closer as the loss (dl) rises
+ const cx=-8+dl*(P.x-17)+Math.sin(tm*2.2)*3,by=GY-74+Math.sin(tm*3)*5,hx=cx+6,hy=by-44,fl=st==='run'||st==='dying';x.save();
+ // red aura
+ const ag=x.createRadialGradient(cx,by-10,6,cx,by-10,70+dl*30);ag.addColorStop(0,`rgba(255,40,90,${.28+dl*.3})`);ag.addColorStop(1,'rgba(255,40,90,0)');x.fillStyle=ag;x.fillRect(cx-110,by-120,220,230);
+ // hair streaming back
+ x.fillStyle='#1a0b24';x.beginPath();x.moveTo(hx+8,hy-14);
+ for(let i=0;i<=6;i++){const yy=hy-12+i*10,w=Math.sin(tm*6+i*.9)*6;x.lineTo(hx-26-i*7+w,yy+(i%2?4:-2))}
+ x.lineTo(hx-30,hy+58);x.quadraticCurveTo(hx-8,hy+30,hx-6,hy+6);x.closePath();x.fill();
+ // robe body tapering into smoke wisps
+ const rg=x.createLinearGradient(0,by-34,0,GY);rg.addColorStop(0,'#5b1d6e');rg.addColorStop(.55,'#2d0d3a');rg.addColorStop(1,'rgba(45,13,58,0)');x.fillStyle=rg;
+ x.beginPath();x.moveTo(cx-6,by-34);x.lineTo(cx+16,by-34);x.quadraticCurveTo(cx+26,by,cx+22+Math.sin(tm*5)*4,by+30);
+ for(let i=0;i<4;i++){const xx=cx+20-i*11,w=Math.sin(tm*7+i)*5;x.quadraticCurveTo(xx-2+w,GY-6+i%2*6,xx-8,by+30+i%2*8)}
+ x.quadraticCurveTo(cx-24,by+4,cx-6,by-34);x.closePath();x.fill();
+ // belt with glowing gem
+ x.fillStyle='#ff3b5c';x.fillRect(cx-4,by-12,20,3);x.beginPath();x.arc(cx+6,by-10.5,3,0,7);x.fillStyle='#ffd23f';x.fill();
+ // arm reaching forward, clawed hand, holding a rising loss chart
+ const reach=(fl?Math.sin(tm*4)*4:0)+dl*8;
+ x.strokeStyle='#5b1d6e';x.lineWidth=7;x.lineCap='round';x.beginPath();x.moveTo(cx+12,by-28);x.quadraticCurveTo(cx+26,by-30,cx+36+reach,by-36);x.stroke();
+ x.strokeStyle='#b88ac9';x.lineWidth=2;x.beginPath();for(let i=-1;i<=1;i++){x.moveTo(cx+38+reach,by-36+i*3);x.lineTo(cx+45+reach,by-38+i*4)}x.stroke();
+ const cX=cx+38+reach,cY=by-56;x.fillStyle='#fff';rr(cX,cY,30,22,4);x.fill();
+ x.strokeStyle='#ff3b5c';x.lineWidth=2;x.beginPath();x.moveTo(cX+4,cY+17);x.lineTo(cX+11,cY+13);x.lineTo(cX+17,cY+15);x.lineTo(cX+26,cY+4);x.stroke();
+ x.fillStyle='#120f33';x.font=`800 6px ${FONT}`;x.textAlign='left';x.fillText('LOSS',cX+3,cY+7);
+ // neck + face
+ x.fillStyle='#b88ac9';x.fillRect(hx-3,hy+10,7,6);
+ x.beginPath();x.ellipse(hx,hy,12,14,0,0,7);x.fill();
+ // fringe of hair over the forehead
+ x.fillStyle='#1a0b24';x.beginPath();x.moveTo(hx-13,hy+2);x.quadraticCurveTo(hx-12,hy-17,hx+2,hy-15);x.quadraticCurveTo(hx+12,hy-14,hx+13,hy-3);x.quadraticCurveTo(hx+6,hy-9,hx-2,hy-6);x.quadraticCurveTo(hx-8,hy-4,hx-13,hy+2);x.fill();
+ // horns
+ x.fillStyle='#c4163f';for(const sd of[-1,1]){x.beginPath();x.moveTo(hx+sd*5,hy-12);x.quadraticCurveTo(hx+sd*16,hy-22,hx+sd*12,hy-34);x.quadraticCurveTo(hx+sd*11,hy-22,hx+sd*1,hy-14);x.closePath();x.fill()}
+ // glowing eyes (slanted) with glow
+ const eg=dl>.6?1:.75+Math.sin(tm*3)*.15;x.fillStyle=`rgba(255,59,92,${eg})`;x.shadowColor='#ff3b5c';x.shadowBlur=WEAK?0:8;
+ x.beginPath();x.moveTo(hx+1,hy-2);x.lineTo(hx+7,hy-4);x.lineTo(hx+6,hy);x.closePath();x.fill();
+ x.beginPath();x.moveTo(hx-8,hy-3);x.lineTo(hx-3,hy-2);x.lineTo(hx-4,hy+1);x.closePath();x.fill();x.shadowBlur=0;
+ // smirk + dark lips
+ x.strokeStyle='#5a0f2e';x.lineWidth=1.8;x.beginPath();x.moveTo(hx-2,hy+7);x.quadraticCurveTo(hx+3,hy+9,hx+7,hy+5);x.stroke();
+ // name tag and taunt
+ x.textAlign='center';
+ if(dl>.25||st==='dying'||st==='over'){x.font=`800 11px ${HFONT}`;x.fillStyle='#ff5fa2';x.fillText('ATIRA',hx,hy-38)}
+ if(dl>.6&&st==='run'){const msg=lang==='en'?['Your loss is mine!','Overfit for me!','Loss to infinity!']:['Loss badhao!','Overfit ho jao!','Pakad liya!'];x.font=`700 11px ${FONT}`;const m=msg[Math.floor(tm/2.5)%3],tw=x.measureText(m).width+12,bx=hx+12,bY=hy-64;x.fillStyle='#fff';rr(bx,bY,tw,18,8);x.fill();x.fillStyle='#c4163f';x.textAlign='left';x.fillText(m,bx+6,bY+13)}
  x.restore()}
 function loop(ts){if(st!=='run'&&st!=='dying')return;const raw=(ts-lastT)/1000||0,dt=Math.min(.05,raw);lastT=ts;
  // adaptive quality: if frames stay slow for ~2 s, drop to 1x pixels once
@@ -578,7 +610,7 @@ function gameOver(){st='over';pBtn.classList.add('hide');draw();
  else beSave({name:me.name,team:me.team,score:s,dur}).then(()=>{lastRun.save='ok';renderOver()}).catch(()=>{lastRun.save='fail';renderOver()})}
 function titleFor(s){const L=lang==='en'?2:1;return TITLES.find(r=>s>=r[0])[L]}
 function shareText(){const r=lastRun,[ti]=titleFor(r.s),acc=r.stats.quizT?Math.round(r.stats.quiz/r.stats.quizT*100)+'%':'-';const url=ON_FD?location.origin+'/deadline-daud':'';
- return `Deadline Daud\n${me.name}: ${r.s} · ${ti}\n${t('qa')} ${acc} · ${t('dp')} ${r.stats.data}\n${t('share')}${url?'\n'+url:''}`}
+ return `Atira se Bhaago\n${me.name}: ${r.s} · ${ti}\n${t('qa')} ${acc} · ${t('dp')} ${r.stats.data}\n${t('share')}${url?'\n'+url:''}`}
 function renderOver(){const r=lastRun,[ti,de]=titleFor(r.s),acc=r.stats.quizT?Math.round(r.stats.quiz/r.stats.quizT*100)+'%':'-',L=lang==='en'?1:0;
  const sv={pending:t('saving'),ok:t('saved'),fail:t('saveFail'),local:t('localOnly'),notbest:t('notBest')}[r.save];
  const wait=r.guard-performance.now(),canShare=!!navigator.share&&!FINE;

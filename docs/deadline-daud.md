@@ -1,4 +1,7 @@
-# Deadline Daud (game) on FileDost
+# Atira se Bhaago (game, formerly Deadline Daud) on FileDost
+
+The player is a working M.Tech DSE student chased by Atira, a demon of training loss. Mistakes raise
+the loss and bring her closer; chai and right quiz answers push her back. The URL stays /deadline-daud.
 
 The game is one file, `static/games/deadline-daud/index.html`, served at **/deadline-daud**.
 Everything runs in the player's browser: graphics, music, sound effects and the quiz. The server only
@@ -7,7 +10,7 @@ it goes straight from the browser to Supabase, not to FileDost.
 
 ## Switch on the leaderboard (Supabase free tier)
 
-1. In Supabase, open the project (FlatLoop) > **SQL Editor** > New query, paste
+1. In Supabase, open the project (flatnook, already done on 2026-12-16) > **SQL Editor** > New query, paste
    `docs/deadline-daud-supabase.sql` and press **Run**.
 2. Go to **Project Settings > API** and copy the **Project URL** (`https://xxxx.supabase.co`) and the
    **anon public** key. Never use the `service_role` key here.
