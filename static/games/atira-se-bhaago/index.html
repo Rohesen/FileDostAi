@@ -273,11 +273,11 @@ const VO_BASE=location.pathname.indexOf('/static/games/')===0?'voice/':(location
 const VO={buf:{},busy:0,last:0,loaded:0,lines:{
  sir_interactive:{who:['Data Mgmt Sir','Data Mgmt Sir'],txt:'Thanks for making the class interactive!'},
  sir_audible:{who:['Data Mgmt Sir','Data Mgmt Sir'],txt:'Hello? Am I audible? Can everyone see my screen?'},
- maam_categorical:{who:['ML Ma\'am','ML Ma\'am'],txt:'So, you understand what is categorical data... Maha?'},
- maam_correct:{who:['ML Ma\'am','ML Ma\'am'],txt:'Correct! Very good... Maha.'},
+ maam_categorical:{who:['ML Ma\'am','ML Ma\'am'],txt:'So, you understand what is categorical data... Mah?',st:1.15},
+ maam_correct:{who:['ML Ma\'am','ML Ma\'am'],txt:'Correct! Very good... Mah.',st:0.95},
  boss:{who:['Manager','Manager'],txt:'Hey, quick call? Just five minutes.'},
  atira:{who:['Atira','Atira'],txt:'Your loss... is mine!'}}};
-function voLoad(){if(VO.loaded||!AU.ctx)return;VO.loaded=1;for(const k in VO.lines)fetch(VO_BASE+k+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((ok,no)=>AU.ctx.decodeAudioData(b,ok,no))).then(d=>{const a=d.getChannelData(0);let i=0;while(i<a.length&&Math.abs(a[i])<.02)i++;d.off=Math.max(0,i/d.sampleRate-.08);VO.buf[k]=d}).catch(()=>{})}
+function voLoad(){if(VO.loaded||!AU.ctx)return;VO.loaded=1;for(const k in VO.lines)fetch(VO_BASE+k+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((ok,no)=>AU.ctx.decodeAudioData(b,ok,no))).then(d=>{const a=d.getChannelData(0);let i=0;while(i<a.length&&Math.abs(a[i])<.02)i++;d.off=Math.max(VO.lines[k].st||0,i/d.sampleRate-.08);VO.buf[k]=d}).catch(()=>{})}
 function caption(who,txt,low){const e=$('#cap');e.innerHTML='<b>'+esc(who)+'</b>'+esc(txt);e.classList.toggle('low',!!low);e.style.opacity=1;clearTimeout(caption.t);caption.t=setTimeout(()=>e.style.opacity=0,2600)}
 function say(k,o){o=o||{};const L=VO.lines[k];if(!L)return;const now=performance.now();if(VO.busy>now||(!o.force&&now-VO.last<(o.gap||5000)))return false;VO.last=now;const lo=lang==='en'?1:0;caption(L.who[lo],L.txt,o.low);
  const b=VO.buf[k];if(!b||!AU.ctx||!AU.on){VO.busy=now+1800;return true}
