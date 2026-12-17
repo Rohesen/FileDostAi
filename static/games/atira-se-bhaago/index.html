@@ -59,6 +59,8 @@ canvas{display:block;width:100%;height:auto}
 #ev .bar{height:6px;background:#0002;border-radius:4px;margin-top:8px;overflow:hidden}
 #ev .bar i{display:block;height:100%;width:100%;background:var(--pink);transform-origin:left;will-change:transform}
 #cap{position:absolute;left:50%;top:calc(9% + 4px);transform:translateX(-50%);max-width:min(520px,92%);background:#120f33e6;color:#fff;border:1px solid #ffffff30;padding:6px 12px;border-radius:12px;font-size:14px;line-height:1.3;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;z-index:6}#cap b{display:block;font-size:11px;color:#ffd166;font-weight:700;letter-spacing:.3px}#cap.low{top:auto;bottom:52px}
+#wa{position:absolute;right:10px;top:calc(9% + 4px);max-width:min(300px,62%);background:#0b2e22f0;color:#fff;border:1px solid #25d36688;border-left:4px solid #25d366;padding:6px 10px;border-radius:12px;font-size:13px;line-height:1.3;opacity:0;transform:translateY(-6px);transition:opacity .25s,transform .25s;pointer-events:none;z-index:6}
+#wa.on{opacity:1;transform:none}#wa b{display:block;font-size:11px;color:#25d366;font-weight:700}
 #toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--hl);color:#120f33;font-weight:700;padding:6px 14px;border-radius:12px;font-size:14px;max-width:92%;text-align:center;transition:opacity .3s;opacity:0;pointer-events:none}
 #pauseOv{position:absolute;inset:0;display:grid;place-items:center;background:#0b0926c0;z-index:6}
 #pauseOv div{text-align:center}
@@ -79,7 +81,8 @@ canvas{display:block;width:100%;height:auto}
   <div id="ev" class="hide"></div>
   <div id="pauseOv" class="hide"><div><h2 data-t="paused"></h2><button class="go" id="resumeBtn"></button></div></div>
   <div id="cap" aria-live="polite"></div>
-  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="wa" aria-live="polite"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 </div>
 <div class="ctl"><button id="bJump"></button><button id="bDuck"></button></div>
 
@@ -231,6 +234,7 @@ Object.assign(T,{
  dailyChip:['Daily #','Daily #'],examChip:['Exam Mode','Exam Mode']});
 T.how[0].push(['Atira','45 sec baad left pe laal "!" phir gola: neeche wala = jump, upar wala = duck'],['Power-ups','magnet, slow-mo, x2 points (20 sec ke baad)']);
 T.how[1].push(['Atira','after 45 s a red "!" on the left, then an orb: low = jump, high = duck'],['Power-ups','magnet, slow-mo, x2 points (after 20 s)']);
+Object.assign(T,{grp:[["Sabne 100% effort lagaya, 25% kaam khatam karne ke liye 😆", "Portal ka backend bhi student load nahi jhel pa raha 😂", "Matlab group mein inactive raho toh achhe marks aate hain. Point to be noted 😂", "Fees 2 baar bhar du toh mid-sem maaf ho jayega kya? 🤣", "Paper bhara toh hai... par kya bhara, wo nahi pata 🤣", "Maine aise parameters invent kiye jo sir ko bhi nahi pata the 😹", "Answer likha, phir question dobara padha, phir give up kar diya 😂", "Poisson ka sawaal dekh ke Poison khane ka mann kiya 😂", "Is cheat sheet ko samajhne ke liye koi aur cheat sheet hai? 😜", "Relative marking ka fayda tabhi hai jab sabke kam aaye 😜", "Marks kam laao, percentile zyada le jaao 😆", "Maine 80 min decision tree pe laga diye 😜", "Decision tree last mein karo, 4-5 min mein ho jaata hai 😆", "Baar baar 'NO EXTENSION' bol rahe hain, par quiz release hi nahi ho rahi 😂", "Maine saari apekshayen chhod di hain ki quiz kabhi aayegi 😂", "Open book exam tha... book hi open nahi kar paaya 😝", "Pehle 15 min toh question padhne mein hi chale gaye 😂", "Exam mein ab 16×7 bhi yaad nahi aata 🥹", "Bhai Friday night ko webinar kaun join karega 😂", "Outlook down hai... matlab unofficial leave 🤣", "M.Tech khatam hone ke baad koi ye group nahi dekhega 😂", "Exam ke baad koi zaroor poochhega: exam kab tha? deadline extend hogi? 😂", "Har semester ke end mein wapas square 1 pe 😹", "Class? Main toh client meeting mein baitha hoon 🤣", "Stressed nahi hoon... pass hoon 😂", "Mere quiz mein ye question aaya hi nahi 😅", "Ek question mein 4 options, chaaron sahi 😆", "Sach batao, mobile khol ke exam de rahe ho na? 😅", "Fees wale mail ka turant reply, baaki query ka 24-48 ghante 😅", "Lagta hai copy bhi AI laga laga ke check hui hai 🤣", "Exam centre har baar same. Pichhle janam mein bhi M.Tech saath kiya tha kya? 🤣", "M.Tech WILP ka Sem 2 survive kar liya, ab kuch hurt nahi kar sakta 😂", "Ek weekend se zyada torture nahi de sakta 😂", "Webinar mein Yes or No? ...No 😂", "Paper easy tha bro. Bas main ok nahi hoon 😅"],["Everyone put in 100% effort to finish 25% of the job 😆", "Even the portal's backend can't handle the student load 😂", "So stay inactive in the group to score well. Point noted 😂", "If I pay the fees twice, can I skip the mid-sem? 🤣", "I filled the answer sheet... no idea with what 🤣", "I invented parameters even sir didn't know existed 😹", "Wrote the answer, read the question again, then gave up 😂", "One look at the Poisson question and I wanted poison 😂", "Is there a cheat sheet to understand this cheat sheet? 😜", "Relative marking only helps if everyone scores low 😜", "Score less, take home a higher percentile 😆", "I spent 80 minutes on the decision tree 😜", "Do the decision tree last, it takes 4-5 minutes 😆", "They keep saying 'NO EXTENSION' but won't even release the quiz 😂", "I've given up all hope that the quiz will ever come 😂", "It was an open book exam... I couldn't even open the book 😝", "The first 15 minutes went just reading the questions 😂", "In the exam I can't even remember 16×7 anymore 🥹", "Who joins a webinar on a Friday night 😂", "Outlook is down... unofficial leave 🤣", "After the M.Tech nobody will ever open this group 😂", "After the exam someone will ask: when was the exam? will the deadline be extended? 😂", "End of every semester, back to square one 😹", "Class? I'm sitting in a client meeting 🤣", "Not stressed... just passed 😂", "That question never even came in my quiz 😅", "One question had 4 options, all 4 correct 😆", "Be honest, you're taking the exam with your phone open, right? 😅", "Fee emails get an instant reply, every other query 24-48 hours 😅", "Looks like the papers were checked with AI too 🤣", "Same exam centre every time. Did we do an M.Tech together in a past life too? 🤣", "Survived Sem 2 of M.Tech WILP, nothing can hurt me anymore 😂", "I can give one weekend to torture, not more 😂", "Webinar: yes or no? ...No 😂", "The paper was easy, bro. I'm just not okay 😅"]],grpWho:['M.Tech DSE group','M.Tech DSE group'],grpOver:['Group chat ka reaction:','The group chat says:']});
 const t=k=>{const v=T[k];return v?v[lang==='en'?1:0]:k};
 const CAUSE={erp:['ERP ne kaha: "Payment aggregator not assigned."','The portal said: "Payment provider not assigned."'],pdf:['1386 page ki PDF ke neeche dab gaye','Crushed under a 1386-page PDF'],pit:['Hall ticket nahi mila, gaddhe mein gir gaye','No hall ticket. Fell in the pit'],ping:['Boss ne "quick call" pe kheench liya','Pulled into a "quick call" by the boss'],plane:['Pop quiz ka plane seedha muh pe','A pop quiz plane, right in the face'],soft:['Loss explode ho gaya, Atira ne pakad liya','Your loss exploded and Atira caught you']};
 CAUSE.atira=['Atira ka NaN gola lag gaya','Hit by one of Atira\'s NaN orbs'];CAUSE.exam=['Exam mein dil khatam. Supplementary milegi.','Out of hearts in the exam hall'];
@@ -275,7 +279,9 @@ const QUIZ=[
 ['Coin 2 baar uchhala. Dono heads ki probability?','Two coin tosses. Chance of two heads?','1/4','1/4','1/2','1/2'],
 ['ETL mein L ka matlab?','The L in ETL is…','Load','Load','Lunch','Lunch'],
 ['Logistic regression ka output?','Logistic regression outputs a…','Probability (0 se 1)','Probability (0 to 1)','Koi bhi number','Any real number'],
-['Partitioning ka fayda?','Why partition a big table?','Query kam data padhti hai','Queries scan less data','Table sundar dikhti hai','The table looks nicer']];
+['Partitioning ka fayda?','Why partition a big table?','Query kam data padhti hai','Queries scan less data','Table sundar dikhti hai','The table looks nicer'],
+['AML ka full form?','AML stands for?','Applied Machine Learning','Applied Machine Learning','Assistant Machine Learning','Assistant Machine Learning'],
+['Relative marking mein percentile kab badhta hai?','With relative marking, your percentile rises when…','Jab baaki sabke kam aaye','Everyone else scores lower','Jab group mein zyada chat karo','You chat more in the group']];
 
 /* ================= AUDIO (made in the browser, no files) ================= */
 const AU={ctx:null,on:store.get('dd-mute','0')!=='1',st:0,nx:0,timer:null,tempo:1};
@@ -387,7 +393,7 @@ let shake=0,dieT=0,beatT=0,acc=0,hinted={},quizBag=[],evBag=[],frameAvg=16,frame
 let best=+store.get('dd-best','0')||0;
 const LV=[0,2500,6000,11000,18000];
 const STEP=1/120;
-function reset(){bolts=[];phase=0;bossT=6;magT=0;slowT=0;x2T=0;today=istDay();twist=twistFor(today);if(mode==='daily'){RND=mulberry(hashStr('atira'+today));quizBag=[];evBag=[];hinted={}}else RND=Math.random;P={x:W<520?105:150,y:GY,vy:0,j:0,duck:0,run:0,coy:0,buf:0,held:0,air:0,land:0};obs=[];items=[];parts=[];speed=330;dist=0;score=0;lives=3;inv=0;boostT=0;shieldT=0;dl=0;tm=0;rt=0;evT=12;evOn=null;slow=1;
+function reset(){grpT=14;$('#wa').classList.remove('on');bolts=[];phase=0;bossT=6;magT=0;slowT=0;x2T=0;today=istDay();twist=twistFor(today);if(mode==='daily'){RND=mulberry(hashStr('atira'+today));quizBag=[];evBag=[];hinted={}}else RND=Math.random;P={x:W<520?105:150,y:GY,vy:0,j:0,duck:0,run:0,coy:0,buf:0,held:0,air:0,land:0};obs=[];items=[];parts=[];speed=330;dist=0;score=0;lives=3;inv=0;boostT=0;shieldT=0;dl=0;tm=0;rt=0;evT=12;evOn=null;slow=1;
  stats={data:0,quiz:0,quizT:0,poll:0,ping:0,maxCombo:0,close:0};stageN=0;spawnX=W+260;itemX=W+100;combo=0;sleepT=0;lastCause='soft';shake=0;dieT=0;acc=0;pausedMs=0;skyStage=-1;if(mode==='exam')evT=5}
 function toast(s){const e=$('#toast');e.textContent=s;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,1600)}
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=RND()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -468,6 +474,10 @@ $('#ev').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
 function endEvent(){evOn=null;$('#ev').classList.add('hide');slow=1;evT=mode==='exam'?4.5+RND()*2.5:10+RND()*7;musicDuck(0)}
 function evTimeout(){const k=evOn.kind;if(k==='quiz'){stats.quizT++;if(mode==='exam'){toast(t('exLate'));sfx('wrong');endEvent();hit(true,'exam');return}toast(t('timeQuiz'));dl=Math.min(1,dl+.15);sfx('wrong')}else if(k==='poll'){toast(t('timePoll'));say('sir_audible',{force:1})}else if(k==='ping'){lastCause='ping';hurtSoft();toast(t('timePing'));sfx('wrong')}else{sleepT=5;toast(t('dozing'));sfx('snore')}endEvent()}
 
+/* batch group chat: a funny line from the DSE WhatsApp groups now and then */
+let grpT=14,grpBag=[];
+function grpLine(){if(!grpBag.length)grpBag=T.grp[0].map((_,i)=>i).sort(()=>Math.random()-.5);return grpBag.pop()}
+function grpPop(){const e=$('#wa'),i=grpLine();e.innerHTML='<b>'+esc(t('grpWho'))+'</b>'+esc(T.grp[lang==='en'?1:0][i]);e.classList.add('on');sfx('pop');clearTimeout(grpPop.t);grpPop.t=setTimeout(()=>e.classList.remove('on'),3400)}
 /* scoring */
 function add(n,msg){score+=n*(x2T>0?2:1);if(msg)toast(msg)}
 function hurtSoft(){dl=Math.min(1,dl+.22);if(dl>=1){lastCause='soft';hit(true)}}
@@ -525,7 +535,7 @@ function update(dt){
  if(st!=='run')return;
  if(dl>.6&&!VO.hi&&performance.now()-(VO.at||0)>25000){if(say('atira',{gap:1500})){VO.hi=1;VO.at=performance.now()}}else if(dl<.5)VO.hi=0;
  if(dl>.6){beatT-=dt;if(beatT<=0){sfx('beat');beatT=1.1-dl*.5}}else beatT=0;
- if(evOn){evOn.t-=dt;if(evOn.bar)evOn.bar.style.transform=`scaleX(${Math.max(0,evOn.t/evOn.dur)})`;if(evOn.t<=0)evTimeout()}else{evT-=dt;if(evT<=0&&rt>(mode==='exam'?4:8))startEvent()}}
+ if(evOn){evOn.t-=dt;if(evOn.bar)evOn.bar.style.transform=`scaleX(${Math.max(0,evOn.t/evOn.dur)})`;if(evOn.t<=0)evTimeout()}else{evT-=dt;if(evT<=0&&rt>(mode==='exam'?4:8))startEvent()}if(mode!=='exam'&&st==='run'){grpT-=dt;if(grpT<=0){if(evOn)grpT=2;else{grpT=20+Math.random()*12;grpPop()}}}}
 
 /* draw */
 function rr(X,Y,w,h,r){x.beginPath();x.roundRect?x.roundRect(X,Y,w,h,r):x.rect(X,Y,w,h)}
@@ -710,7 +720,7 @@ function begin(){me.name=cleanName($('#nm').value);me.team=$('#tm').value;me.bat
 $('#goBtn').onclick=begin;
 let lastRun=null;
 function die(){if(st!=='run')return;$('#cap').style.opacity=0;st='dying';dieT=.8;evOn=null;$('#ev').classList.add('hide');slow=1;musicStop();musicDuck(0);P.held=0;if(!RM)shake=.5;sfx('over')}
-function gameOver(){st='over';pBtn.classList.add('hide');draw();
+function gameOver(){st='over';$('#wa').classList.remove('on');pBtn.classList.add('hide');draw();
  const s=Math.floor(score),dur=Math.max(3,Math.round((performance.now()-runStart)/1000)),played=Math.round(rt);
  // personal best per mode (daily = per day); a batch code keeps its own best so a new code can post right away
  const bk=mode==='daily'?'dd-db-'+today:mode==='exam'?'dd-eb':'dd-best',prev=mode==='normal'?best:(+store.get(bk,'0')||0),nb=s>prev;if(nb){store.set(bk,String(s));if(mode==='normal')best=s}
@@ -719,7 +729,7 @@ function gameOver(){st='over';pBtn.classList.add('hide');draw();
  if(mode==='daily'&&store.get('dd-dlast','')!==today){store.set('dd-dlast',today);store.set('dd-dcount',String(before.daily+1))}
  const after=prog(),fresh=SKINS.filter(k=>!unlocked(k,before)&&unlocked(k,after));SKC=null;
  let hist=[];try{hist=JSON.parse(store.get('dd-hist','[]'))}catch(e){}hist.push({n:me.name,s,d:Date.now(),m:mode});hist=hist.sort((a,b)=>b.s-a.s).slice(0,10);store.set('dd-hist',JSON.stringify(hist));
- lastRun={s,dur,played,nb,mb:Math.max(prev,s),mode,day:today,fresh,cause:lastCause,stats:{...stats},save:'pending',guard:performance.now()+650};renderOver();
+ lastRun={s,dur,played,nb,mb:Math.max(prev,s),mode,day:today,fresh,grp:grpLine(),cause:lastCause,stats:{...stats},save:'pending',guard:performance.now()+650};renderOver();
  if(BE.kind==='local'||(BE.kind!=='supabase'&&(mode!=='normal'||me.batch&&!nb))){lastRun.save='local';renderOver()}
  else if(!nb&&!nbb){lastRun.save='notbest';renderOver()}
  else beSave({name:me.name,team:me.team,score:s,dur,mode,batch:mode==='normal'?me.batch:''}).then(()=>{lastRun.save='ok';renderOver()}).catch(()=>{lastRun.save='fail';renderOver()})}
@@ -733,7 +743,7 @@ function renderOver(){const r=lastRun,[ti,de]=titleFor(r.s),acc=r.stats.quizT?Ma
  const mm=Math.floor(r.played/60),ss=String(r.played%60).padStart(2,'0');
  $('#overP').innerHTML=`<h2>${esc(ti)}${r.mode==='daily'?'<span class="chip">'+esc(t('dailyChip'))+dayNo(r.day)+'</span>':r.mode==='exam'?'<span class="chip">'+esc(t('examChip'))+'</span>':''}</h2><p>${esc(de)}${r.nb?' <b style="color:#ffd23f">'+esc(t('newBest'))+'</b>':''}</p><div class="cause">${esc(CAUSE[r.cause][L])}</div>
  <div class="stats"><div>${t('sc')}<b>${r.s}</b></div><div>${t('tm')}<b>${mm}:${ss}</b></div><div>${t('qa')}<b>${acc}</b></div><div>${t('bs')}<b>${r.mb}</b></div><div>${t('dp')}<b>${r.stats.data}</b></div><div>${t('streak')}<b>${r.stats.maxCombo}</b></div></div>
- <div class="tip">${esc(TIP[r.cause][L])}</div>${r.fresh.length?'<div class="tip" style="border-color:#ffd23f">'+esc(t('newSkin'))+' <b>'+r.fresh.map(k=>esc(t('skinNames')[SKINS.indexOf(k)])).join(', ')+'</b></div>':''}
+ <div class="tip">${esc(TIP[r.cause][L])}</div><div class="tip" style="border-color:#25d366"><b>${esc(t('grpOver'))}</b> ${esc(T.grp[L][r.grp])}</div>${r.fresh.length?'<div class="tip" style="border-color:#ffd23f">'+esc(t('newSkin'))+' <b>'+r.fresh.map(k=>esc(t('skinNames')[SKINS.indexOf(k)])).join(', ')+'</b></div>':''}
  <p>${esc(sv)}</p><div class="row"><button class="go" id="again" style="margin-top:0;flex:2"${wait>0?' disabled':''}>${IC.again} ${t('again')}</button><button class="ghost sq" id="lb2" aria-label="Leaderboard" style="flex:1">${IC.trophy}</button></div>
  <div class="row"><button class="go" id="wa" style="margin-top:0;flex:2;background:#3ee0b0">${IC.share} ${t('wa')}</button><button class="ghost" id="cp" style="flex:1">${canShare?t('shareB'):t('copy')}</button></div>`;
  $('#over').classList.remove('hide');$('#again').onclick=begin;$('#lb2').onclick=()=>{lbTab=r.mode==='daily'?'daily':r.mode==='exam'?'exam':me.batch?'batch':'all';showLB()};$('#wa').onclick=shareCard;
