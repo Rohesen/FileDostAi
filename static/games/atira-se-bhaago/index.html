@@ -314,7 +314,18 @@ const VO={buf:{},busy:0,last:0,loaded:0,lines:{
  maam_categorical:{who:['ML Ma\'am','ML Ma\'am'],txt:'So, you understand what is categorical data... Mah?',st:1.15},
  maam_correct:{who:['ML Ma\'am','ML Ma\'am'],txt:'Correct! Very good... Mah.',st:0.95},
  boss:{who:['Manager','Manager'],txt:'Hey, quick call? Just five minutes.'},
- atira:{who:['Atira','Atira'],txt:'Your loss... is mine!'}}};
+ atira:{who:['Atira','Atira'],txt:'Your loss... is mine!'},
+ paaji_start:{who:['Paaji (batchmate)','Paaji (batchmate)'],txt:'Bhai, mere bina tum logon ki M.Tech bahut boring hoti!'},
+ paaji_atira:{who:['Paaji (batchmate)','Paaji (batchmate)'],txt:'Complacent mat hona bhai! Zor lagaana padega, bahut!'},
+ paaji_fish:{who:['Paaji (batchmate)','Paaji (batchmate)'],txt:'Dhyan se! Roopchand machhli hai, banda nahi. Misclassification ho jaayegi!'},
+ paaji_quiz:{who:['Paaji (batchmate)','Paaji (batchmate)'],txt:'Humein pass karenge ya fail? Yeh sawaal kab se poochna shuru karein?'},
+ paaji_shield:{who:['Paaji (batchmate)','Paaji (batchmate)'],txt:'Jaan de denge apne comrades ke liye, paper kya cheez hai!'},
+ paaji_ops:{who:['Paaji (batchmate)','Paaji (batchmate)'],txt:'OPS matlab... Old Pension System?'},
+ paaji_serious:{who:['Paaji (batchmate)','Paaji (batchmate)'],txt:'Itna serious na hoya karo. Yeh toh bas taunt tha!'},
+ paaji_over:{who:['Paaji (batchmate)','Paaji (batchmate)'],txt:'Bas khush raho bhai. Kuch bhi ho... bas khush raho.'}}};
+/* Paaji: batch ka Punjabi dost, random jokes beech beech mein */
+const PJ={t:0,bag:[]};function pjReset(){PJ.t=24+Math.random()*8;PJ.bag=[]}
+function pjTick(dt){PJ.t-=dt;if(PJ.t>0||evOn)return;if(!PJ.bag.length)PJ.bag=['paaji_fish','paaji_ops','paaji_serious'].sort(()=>Math.random()-.5);if(say(PJ.bag[PJ.bag.length-1],{low:1,gap:4000})){PJ.bag.pop();PJ.t=30+Math.random()*12}else PJ.t=2.5}
 function voLoad(){if(VO.loaded||!AU.ctx)return;VO.loaded=1;for(const k in VO.lines)fetch(VO_BASE+k+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((ok,no)=>AU.ctx.decodeAudioData(b,ok,no))).then(d=>{const a=d.getChannelData(0);let i=0;while(i<a.length&&Math.abs(a[i])<.02)i++;d.off=Math.max(VO.lines[k].st||0,i/d.sampleRate-.08);VO.buf[k]=d}).catch(()=>{})}
 function caption(who,txt,low){const e=$('#cap');e.innerHTML='<b>'+esc(who)+'</b>'+esc(txt);e.classList.toggle('low',!!low);e.style.opacity=1;clearTimeout(caption.t);caption.t=setTimeout(()=>e.style.opacity=0,2600)}
 function say(k,o){o=o||{};const L=VO.lines[k];if(!L)return;const now=performance.now();if(VO.busy>now||(!o.force&&now-VO.last<(o.gap||5000)))return false;VO.last=now;const lo=lang==='en'?1:0;caption(L.who[lo],L.txt,o.low);
@@ -393,7 +404,7 @@ let shake=0,dieT=0,beatT=0,acc=0,hinted={},quizBag=[],evBag=[],frameAvg=16,frame
 let best=+store.get('dd-best','0')||0;
 const LV=[0,2500,6000,11000,18000];
 const STEP=1/120;
-function reset(){grpT=14;$('#wa').classList.remove('on');bolts=[];phase=0;bossT=6;magT=0;slowT=0;x2T=0;today=istDay();twist=twistFor(today);if(mode==='daily'){RND=mulberry(hashStr('atira'+today));quizBag=[];evBag=[];hinted={}}else RND=Math.random;P={x:W<520?105:150,y:GY,vy:0,j:0,duck:0,run:0,coy:0,buf:0,held:0,air:0,land:0};obs=[];items=[];parts=[];speed=330;dist=0;score=0;lives=3;inv=0;boostT=0;shieldT=0;dl=0;tm=0;rt=0;evT=12;evOn=null;slow=1;
+function reset(){grpT=14;$('#wa').classList.remove('on');pjReset();bolts=[];phase=0;bossT=6;magT=0;slowT=0;x2T=0;today=istDay();twist=twistFor(today);if(mode==='daily'){RND=mulberry(hashStr('atira'+today));quizBag=[];evBag=[];hinted={}}else RND=Math.random;P={x:W<520?105:150,y:GY,vy:0,j:0,duck:0,run:0,coy:0,buf:0,held:0,air:0,land:0};obs=[];items=[];parts=[];speed=330;dist=0;score=0;lives=3;inv=0;boostT=0;shieldT=0;dl=0;tm=0;rt=0;evT=12;evOn=null;slow=1;
  stats={data:0,quiz:0,quizT:0,poll:0,ping:0,maxCombo:0,close:0};stageN=0;spawnX=W+260;itemX=W+100;combo=0;sleepT=0;lastCause='soft';shake=0;dieT=0;acc=0;pausedMs=0;skyStage=-1;if(mode==='exam')evT=5}
 function toast(s){const e=$('#toast');e.textContent=s;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,1600)}
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=RND()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -466,7 +477,7 @@ function startEvent(){if(!evBag.length)evBag=shuffle(mode==='exam'?['quiz']:mode
  const box=$('#ev');box.innerHTML=head+`<div class="opts">${opts.map((o,i)=>`<button data-i="${i}" data-a="${esc(o)}"><kbd>${i+1}</kbd>${esc(o)}</button>`).join('')}</div><div class="bar"><i id="evb"></i></div>`;box.classList.remove('hide');evOn.bar=$('#evb');
  slow=kind==='quiz'?.35:.6;musicDuck(1);sfx('pop')}
 $('#ev').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||!evOn||st!=='run')return;const a=b.dataset.a,k=evOn.kind;
- if(k==='quiz'){stats.quizT++;if(a===evOn.ans){stats.quiz++;add(mode==='exam'?300:250,t('right'));shieldT=4;dl=Math.max(0,dl-.05);sfx('right');say('maam_correct',{force:1})}else{if(mode==='exam'){toast(t('exWrong'));sfx('wrong');endEvent();hit(true,'exam');return}hurtSoft();toast(t('wrong')+evOn.ans);sfx('wrong')}}
+ if(k==='quiz'){stats.quizT++;if(a===evOn.ans){stats.quiz++;add(mode==='exam'?300:250,t('right'));shieldT=4;dl=Math.max(0,dl-.05);sfx('right');say('maam_correct',{force:1})}else{setTimeout(()=>{if(st==='run')say('paaji_quiz',{low:1,gap:1500})},1600);if(mode==='exam'){toast(t('exWrong'));sfx('wrong');endEvent();hit(true,'exam');return}hurtSoft();toast(t('wrong')+evOn.ans);sfx('wrong')}}
  else if(k==='poll'){stats.poll++;add(80,t('pollOk'));sfx('coin',3);say('sir_interactive',{force:1})}
  else if(k==='ping'){if(b.dataset.i==='0'){stats.ping++;add(100,t('bossOk'));sfx('coin',1)}else if(RND()<.5){lastCause='ping';hurtSoft();toast(t('bossCaught'));sfx('wrong')}else{add(40,t('bossSafe'))}}
  else{if(b.dataset.i==='0'){add(60,t('awake'));dl=Math.max(0,dl-.1);sfx('power')}else{sleepT=5;toast(t('dozing'));sfx('snore')}}
@@ -481,7 +492,7 @@ function grpPop(){const e=$('#wa'),i=grpLine();e.innerHTML='<b>'+esc(t('grpWho')
 /* scoring */
 function add(n,msg){score+=n*(x2T>0?2:1);if(msg)toast(msg)}
 function hurtSoft(){dl=Math.min(1,dl+.22);if(dl>=1){lastCause='soft';hit(true)}}
-function hit(force,cause){if(st!=='run')return;if(!force&&(inv>0||shieldT>0||boostT>0))return;if(cause)lastCause=cause;lives--;inv=1.6;combo=0;dl=Math.min(1,dl+.3);burst(P.x,P.y-30,'#ff5fa2',16);sfx('hit');if(!RM)shake=.35;if(navigator.vibrate)try{navigator.vibrate(80)}catch(e){}if(lives<=0||dl>=1)die()}
+function hit(force,cause){if(st!=='run')return;if(!force&&(inv>0||shieldT>0||boostT>0))return;if(cause)lastCause=cause;lives--;if(lives>0)setTimeout(()=>{if(st==='run')say('paaji_over',{low:1,gap:3000})},900);inv=1.6;combo=0;dl=Math.min(1,dl+.3);burst(P.x,P.y-30,'#ff5fa2',16);sfx('hit');if(!RM)shake=.35;if(navigator.vibrate)try{navigator.vibrate(80)}catch(e){}if(lives<=0||dl>=1)die()}
 function burst(px,py,c,n){if(parts.length>160)return;for(let i=0;i<n;i++)parts.push({x:px,y:py,vx:(Math.random()-.5)*300,vy:-Math.random()*300,l:.7,c})}
 const mult=()=>combo>=25?3:combo>=10?2:1;
 
@@ -513,12 +524,12 @@ function step(dt){const sd=dt*(st==='dying'?.22:slow)*(slowT>0?.62:1);tm+=dt;rt+
   if(it.k==='data'){stats.data++;combo++;stats.maxCombo=Math.max(stats.maxCombo,combo);add((mode==='daily'&&twist==='data2'?20:10)*mult());sfx('coin',combo)}
   else if(it.k==='chai'){add(50,t('chai'));dl=Math.max(0,dl-.25);sfx('power')}
   else if(it.k==='boost'){boostT=3.5;add(60,t('boost'));sfx('power')}
-  else if(it.k==='dahi'){shieldT=6;add(60,t('dahi'));if(lives<3)lives++;sfx('power')}
+  else if(it.k==='dahi'){shieldT=6;add(60,t('dahi'));if(lives<3)lives++;sfx('power');say('paaji_shield',{low:1,gap:4000})}
   else if(it.k==='magnet'){magT=7;add(40,t('magnet'));sfx('power')}else if(it.k==='slow'){slowT=4;add(40,t('slowP'));sfx('power')}else{x2T=8;add(40,t('x2'));sfx('power')}
   burst(it.x,it.y,it.k==='data'?'#3ee0b0':'#ffd23f',6)}}
  if(magT>0)for(const it of items)if(it.k==='data'&&!it.got&&it.x>P.x-10&&it.x<P.x+280){const k=Math.min(1,sd*8);it.x+=(P.x-it.x)*k;it.y+=(P.y-30-it.y)*k}
  // Atira's phases: from 45 s she throws loss orbs from behind. A red "!" warns first: low orb = jump, high orb = duck
- if(st==='run'&&mode!=='exam'){const ph=rt<45?0:rt<100?1:rt<160?2:3;if(ph!==phase){phase=ph;if(ph){toast(t('phase')[ph-1]);sfx('level');say('atira',{gap:1500});bossT=2}}
+ if(st==='run'&&mode!=='exam'){const ph=rt<45?0:rt<100?1:rt<160?2:3;if(ph!==phase){phase=ph;if(ph){toast(t('phase')[ph-1]);sfx('level');setTimeout(()=>{if(st==='run')say('paaji_atira',{low:1,gap:1200})},3800);say('atira',{gap:1500});bossT=2}}
   if(phase&&!evOn){bossT-=sd;if(bossT<=0){const ta=ORBW+(P.x+30)/ORBV,clash=w=>obs.some(o=>{const ox=o.x-speed*w;return ox<P.x+80&&ox+o.w>P.x-80});
    if(clash(ta))bossT=.5;else{const hi=RND()<.5;bolts.push({x:-24,hi,w:ORBW});if(phase>=2&&RND()<.55&&!clash(ta+.6))bolts.push({x:-24,hi:!hi,w:ORBW+.6});bossT=phase===1?7.5+RND()*3:phase===2?5.5+RND()*2.5:4+RND()*2}}}}
  for(const b of bolts){if(b.w>0){b.w-=sd;continue}b.x+=ORBV*sd;const oy=b.hi?GY-66:GY-16;
@@ -533,6 +544,7 @@ function update(dt){
  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=900*dt;p.l-=dt}parts=parts.filter(p=>p.l>0);
  if(st==='dying'){dieT-=dt;if(dieT<=0)gameOver();return}
  if(st!=='run')return;
+ pjTick(dt);
  if(dl>.6&&!VO.hi&&performance.now()-(VO.at||0)>25000){if(say('atira',{gap:1500})){VO.hi=1;VO.at=performance.now()}}else if(dl<.5)VO.hi=0;
  if(dl>.6){beatT-=dt;if(beatT<=0){sfx('beat');beatT=1.1-dl*.5}}else beatT=0;
  if(evOn){evOn.t-=dt;if(evOn.bar)evOn.bar.style.transform=`scaleX(${Math.max(0,evOn.t/evOn.dur)})`;if(evOn.t<=0)evTimeout()}else{evT-=dt;if(evT<=0&&rt>(mode==='exam'?4:8))startEvent()}if(mode!=='exam'&&st==='run'){grpT-=dt;if(grpT<=0){if(evOn)grpT=2;else{grpT=20+Math.random()*12;grpPop()}}}}
@@ -713,7 +725,7 @@ function renderStart(){const M=[['normal','modeN'],['daily','modeD2'],['exam','m
  $('#skinMsg').textContent=t('skinT')+': '+t('skinNames')[SKINS.indexOf(cur)]}
 $('#modes').onclick=e=>{const b=e.target.closest('[data-mode]');if(!b)return;mode=b.dataset.mode;store.set('dd-mode',mode);renderStart()};
 $('#skins').onclick=e=>{const b=e.target.closest('[data-skin]');if(!b)return;const k=SKINS.find(z=>z.id===b.dataset.skin);if(!unlocked(k)){$('#skinMsg').textContent=t('skinNames')[SKINS.indexOf(k)]+': '+needText(k);return}skin=k.id;SKC=null;store.set('dd-skin',skin);renderStart();if(st!=='run')draw()};
-function begin(){me.name=cleanName($('#nm').value);me.team=$('#tm').value;me.batch=cleanBatch($('#bt').value);$('#bt').value=me.batch;store.set('dd-batch',me.batch);store.set('dd-name',$('#nm').value.trim());store.set('dd-team',me.team);
+function begin(){setTimeout(()=>{if(st==='run')say('paaji_start',{force:1,low:1})},2200);me.name=cleanName($('#nm').value);me.team=$('#tm').value;me.batch=cleanBatch($('#bt').value);$('#bt').value=me.batch;store.set('dd-batch',me.batch);store.set('dd-name',$('#nm').value.trim());store.set('dd-team',me.team);
  for(const id of ['start','over','lb'])$('#'+id).classList.add('hide');$('#pauseOv').classList.add('hide');pBtn.innerHTML=IC.pause;pBtn.classList.remove('hide');
  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
  reset();st='run';runStart=performance.now();lastT=performance.now();musicStart(true);if(mode==='daily')toast(t('dailyChip')+dayNo(today)+' · '+t('tw_'+twist));requestAnimationFrame(loop)}
