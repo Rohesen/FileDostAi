@@ -59,8 +59,8 @@ canvas{display:block;width:100%;height:auto}
 #ev .bar{height:6px;background:#0002;border-radius:4px;margin-top:8px;overflow:hidden}
 #ev .bar i{display:block;height:100%;width:100%;background:var(--pink);transform-origin:left;will-change:transform}
 #cap{position:absolute;left:50%;top:calc(9% + 4px);transform:translateX(-50%);max-width:min(520px,92%);background:#120f33e6;color:#fff;border:1px solid #ffffff30;padding:6px 12px;border-radius:12px;font-size:14px;line-height:1.3;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;z-index:6}#cap b{display:block;font-size:11px;color:#ffd166;font-weight:700;letter-spacing:.3px}#cap.low{top:auto;bottom:52px}
-#wa{position:absolute;right:10px;top:calc(9% + 4px);max-width:min(300px,62%);background:#0b2e22f0;color:#fff;border:1px solid #25d36688;border-left:4px solid #25d366;padding:6px 10px;border-radius:12px;font-size:13px;line-height:1.3;opacity:0;transform:translateY(-6px);transition:opacity .25s,transform .25s;pointer-events:none;z-index:6}
-#wa.on{opacity:1;transform:none}#wa b{display:block;font-size:11px;color:#25d366;font-weight:700}
+#grpN{position:absolute;right:10px;top:calc(9% + 4px);max-width:min(300px,62%);background:#0b2e22f0;color:#fff;border:1px solid #25d36688;border-left:4px solid #25d366;padding:6px 10px;border-radius:12px;font-size:13px;line-height:1.3;opacity:0;transform:translateY(-6px);transition:opacity .25s,transform .25s;pointer-events:none;z-index:6}
+#grpN.on{opacity:1;transform:none}#grpN b{display:block;font-size:11px;color:#25d366;font-weight:700}
 #toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--hl);color:#120f33;font-weight:700;padding:6px 14px;border-radius:12px;font-size:14px;max-width:92%;text-align:center;transition:opacity .3s;opacity:0;pointer-events:none}
 #pauseOv{position:absolute;inset:0;display:grid;place-items:center;background:#0b0926c0;z-index:6}
 #pauseOv div{text-align:center}
@@ -81,7 +81,7 @@ canvas{display:block;width:100%;height:auto}
   <div id="ev" class="hide"></div>
   <div id="pauseOv" class="hide"><div><h2 data-t="paused"></h2><button class="go" id="resumeBtn"></button></div></div>
   <div id="cap" aria-live="polite"></div>
-  <div id="wa" aria-live="polite"></div>
+  <div id="grpN" aria-live="polite"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 </div>
 <div class="ctl"><button id="bJump"></button><button id="bDuck"></button></div>
@@ -113,6 +113,7 @@ canvas{display:block;width:100%;height:auto}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
 .stats div{background:var(--bg);border-radius:12px;padding:8px;font-size:12px;color:var(--mute)}
 .stats b{display:block;font-family:var(--head);font-size:24px;color:var(--hl)}
+.outB{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(.6);background:#ff3d6e;color:#fff;font-family:var(--head);font-weight:800;font-size:30px;padding:10px 22px;border-radius:16px;text-align:center;opacity:0;transition:opacity .2s,transform .25s;pointer-events:none;z-index:5;max-width:88%;box-shadow:0 8px 30px rgba(255,61,110,.45)}.outB small{display:block;font-family:var(--body,inherit);font-size:14px;font-weight:700;margin-top:4px}.outB.on{opacity:1;transform:translate(-50%,-50%) scale(1)}.outL{display:inline-block;background:#ff3d6e;color:#fff;font-weight:800;font-size:12px;letter-spacing:.6px;border-radius:8px;padding:3px 9px;margin-bottom:6px}
 .cause{background:var(--pink);color:#fff;border-radius:12px;padding:8px 12px;font-weight:700;font-size:14px;margin-top:8px}
 .tip{background:var(--bg);border-left:4px solid var(--mint);border-radius:10px;padding:8px 10px;font-size:13px;color:var(--ink);margin-top:8px}
 .md{font-size:12px!important;margin:4px 0!important}
@@ -199,7 +200,7 @@ const T={
  shield:['SHIELD','SHIELD'],boostL:['BOOST','BOOST'],
  newBest:['Naya personal best!','New personal best!'],
  sc:['Score','Score'],dp:['Data points','Data points'],qa:['Quiz accuracy','Quiz accuracy'],bs:['Best','Best'],bp:['Boss pings','Boss pings'],tm:['Time','Time'],
- again:['Phir se bhaago','Run again'],copy:['WhatsApp ke liye copy','Copy for WhatsApp'],shareB:['Share karo','Share'],copied:['Copied','Copied'],copyFail:['Copy nahi hua','Could not copy'],
+ again:['Phir se bhaago','Run again'],copy:['Text copy','Copy text'],shareB:['Share karo','Share'],copied:['Copied','Copied'],copyFail:['Copy nahi hua','Could not copy'],
  saving:['Leaderboard pe save ho raha hai…','Saving to the leaderboard…'],saved:['Leaderboard pe aa gaye','You are on the leaderboard'],saveFail:['Leaderboard pe save nahi hua. Score is device pe saved hai.','Could not reach the leaderboard. Your score is saved on this device.'],
  localOnly:['Is page pe online leaderboard band hai. Score is device pe saved hai.','The online leaderboard is off on this page. Your score is saved on this device.'],
  notBest:['Personal best nahi tuta, isliye leaderboard same hai.','Not a personal best, so the leaderboard stays the same.'],
@@ -404,7 +405,7 @@ let shake=0,dieT=0,beatT=0,acc=0,hinted={},quizBag=[],evBag=[],frameAvg=16,frame
 let best=+store.get('dd-best','0')||0;
 const LV=[0,2500,6000,11000,18000];
 const STEP=1/120;
-function reset(){grpT=14;$('#wa').classList.remove('on');pjReset();bolts=[];phase=0;bossT=6;magT=0;slowT=0;x2T=0;today=istDay();twist=twistFor(today);if(mode==='daily'){RND=mulberry(hashStr('atira'+today));quizBag=[];evBag=[];hinted={}}else RND=Math.random;P={x:W<520?105:150,y:GY,vy:0,j:0,duck:0,run:0,coy:0,buf:0,held:0,air:0,land:0};obs=[];items=[];parts=[];speed=330;dist=0;score=0;lives=3;inv=0;boostT=0;shieldT=0;dl=0;tm=0;rt=0;evT=12;evOn=null;slow=1;
+function reset(){grpT=14;$('#grpN').classList.remove('on');pjReset();bolts=[];phase=0;bossT=6;magT=0;slowT=0;x2T=0;today=istDay();twist=twistFor(today);if(mode==='daily'){RND=mulberry(hashStr('atira'+today));quizBag=[];evBag=[];hinted={}}else RND=Math.random;P={x:W<520?105:150,y:GY,vy:0,j:0,duck:0,run:0,coy:0,buf:0,held:0,air:0,land:0};obs=[];items=[];parts=[];speed=330;dist=0;score=0;lives=3;inv=0;boostT=0;shieldT=0;dl=0;tm=0;rt=0;evT=12;evOn=null;slow=1;
  stats={data:0,quiz:0,quizT:0,poll:0,ping:0,maxCombo:0,close:0};stageN=0;spawnX=W+260;itemX=W+100;combo=0;sleepT=0;lastCause='soft';shake=0;dieT=0;acc=0;pausedMs=0;skyStage=-1;if(mode==='exam')evT=5}
 function toast(s){const e=$('#toast');e.textContent=s;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,1600)}
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=RND()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -488,7 +489,7 @@ function evTimeout(){const k=evOn.kind;if(k==='quiz'){stats.quizT++;if(mode==='e
 /* batch group chat: a funny line from the DSE WhatsApp groups now and then */
 let grpT=14,grpBag=[];
 function grpLine(){if(!grpBag.length)grpBag=T.grp[0].map((_,i)=>i).sort(()=>Math.random()-.5);return grpBag.pop()}
-function grpPop(){const e=$('#wa'),i=grpLine();e.innerHTML='<b>'+esc(t('grpWho'))+'</b>'+esc(T.grp[lang==='en'?1:0][i]);e.classList.add('on');sfx('pop');clearTimeout(grpPop.t);grpPop.t=setTimeout(()=>e.classList.remove('on'),3400)}
+function grpPop(){const e=$('#grpN'),i=grpLine();e.innerHTML='<b>'+esc(t('grpWho'))+'</b>'+esc(T.grp[lang==='en'?1:0][i]);e.classList.add('on');sfx('pop');clearTimeout(grpPop.t);grpPop.t=setTimeout(()=>e.classList.remove('on'),3400)}
 /* scoring */
 function add(n,msg){score+=n*(x2T>0?2:1);if(msg)toast(msg)}
 function hurtSoft(){dl=Math.min(1,dl+.22);if(dl>=1){lastCause='soft';hit(true)}}
@@ -731,8 +732,9 @@ function begin(){setTimeout(()=>{if(st==='run')say('paaji_start',{force:1,low:1}
  reset();st='run';runStart=performance.now();lastT=performance.now();musicStart(true);if(mode==='daily')toast(t('dailyChip')+dayNo(today)+' · '+t('tw_'+twist));requestAnimationFrame(loop)}
 $('#goBtn').onclick=begin;
 let lastRun=null;
-function die(){if(st!=='run')return;$('#cap').style.opacity=0;st='dying';dieT=.8;evOn=null;$('#ev').classList.add('hide');slow=1;musicStop();musicDuck(0);P.held=0;if(!RM)shake=.5;sfx('over')}
-function gameOver(){st='over';$('#wa').classList.remove('on');pBtn.classList.add('hide');draw();
+let lossOut=false;function outBanner(on){let e=$('#outB');if(!e){e=document.createElement('div');e.id='outB';e.className='outB';$('#toast').parentNode.appendChild(e)}if(on){const L=lang==='en'?1:0;e.innerHTML=(L?'OUT!':'OUT!')+'<small>'+esc(CAUSE[lastCause][L])+(lossOut?' '+esc(L?'(training loss hit 100%)':'(training loss 100% ho gaya)'):'')+'</small>';e.classList.add('on')}else e.classList.remove('on')}
+function die(){if(st!=='run')return;lossOut=lives>0;$('#cap').style.opacity=0;$('#toast').style.opacity=0;st='dying';dieT=1.6;outBanner(true);evOn=null;$('#ev').classList.add('hide');slow=1;musicStop();musicDuck(0);P.held=0;if(!RM)shake=.5;sfx('over')}
+function gameOver(){outBanner(false);st='over';$('#grpN').classList.remove('on');pBtn.classList.add('hide');draw();
  const s=Math.floor(score),dur=Math.max(3,Math.round((performance.now()-runStart)/1000)),played=Math.round(rt);
  // personal best per mode (daily = per day); a batch code keeps its own best so a new code can post right away
  const bk=mode==='daily'?'dd-db-'+today:mode==='exam'?'dd-eb':'dd-best',prev=mode==='normal'?best:(+store.get(bk,'0')||0),nb=s>prev;if(nb){store.set(bk,String(s));if(mode==='normal')best=s}
@@ -741,7 +743,7 @@ function gameOver(){st='over';$('#wa').classList.remove('on');pBtn.classList.add
  if(mode==='daily'&&store.get('dd-dlast','')!==today){store.set('dd-dlast',today);store.set('dd-dcount',String(before.daily+1))}
  const after=prog(),fresh=SKINS.filter(k=>!unlocked(k,before)&&unlocked(k,after));SKC=null;
  let hist=[];try{hist=JSON.parse(store.get('dd-hist','[]'))}catch(e){}hist.push({n:me.name,s,d:Date.now(),m:mode});hist=hist.sort((a,b)=>b.s-a.s).slice(0,10);store.set('dd-hist',JSON.stringify(hist));
- lastRun={s,dur,played,nb,mb:Math.max(prev,s),mode,day:today,fresh,grp:grpLine(),cause:lastCause,stats:{...stats},save:'pending',guard:performance.now()+650};renderOver();
+ lastRun={s,dur,played,nb,mb:Math.max(prev,s),mode,day:today,fresh,grp:grpLine(),cause:lastCause,lossOut,stats:{...stats},save:'pending',guard:performance.now()+650};renderOver();
  if(BE.kind==='local'||(BE.kind!=='supabase'&&(mode!=='normal'||me.batch&&!nb))){lastRun.save='local';renderOver()}
  else if(!nb&&!nbb){lastRun.save='notbest';renderOver()}
  else beSave({name:me.name,team:me.team,score:s,dur,mode,batch:mode==='normal'?me.batch:''}).then(()=>{lastRun.save='ok';renderOver()}).catch(()=>{lastRun.save='fail';renderOver()})}
@@ -753,7 +755,7 @@ function renderOver(){const r=lastRun,[ti,de]=titleFor(r.s),acc=r.stats.quizT?Ma
  const sv={pending:t('saving'),ok:t('saved'),fail:t('saveFail'),local:t('localOnly'),notbest:t('notBest')}[r.save];
  const wait=r.guard-performance.now(),canShare=!!navigator.share&&!FINE;
  const mm=Math.floor(r.played/60),ss=String(r.played%60).padStart(2,'0');
- $('#overP').innerHTML=`<h2>${esc(ti)}${r.mode==='daily'?'<span class="chip">'+esc(t('dailyChip'))+dayNo(r.day)+'</span>':r.mode==='exam'?'<span class="chip">'+esc(t('examChip'))+'</span>':''}</h2><p>${esc(de)}${r.nb?' <b style="color:#ffd23f">'+esc(t('newBest'))+'</b>':''}</p><div class="cause">${esc(CAUSE[r.cause][L])}</div>
+ $('#overP').innerHTML=`<div class="outL">${esc(L?'RUN OVER':'RUN KHATAM')} · ${mm}:${ss}</div><h2>${esc(L?'Rank: ':'Rank: ')}${esc(ti)}${r.mode==='daily'?'<span class="chip">'+esc(t('dailyChip'))+dayNo(r.day)+'</span>':r.mode==='exam'?'<span class="chip">'+esc(t('examChip'))+'</span>':''}</h2><p>${esc(de)}${r.nb?' <b style="color:#ffd23f">'+esc(t('newBest'))+'</b>':''}</p><div class="cause">${esc(L?'Out: ':'Out: ')}${esc(CAUSE[r.cause][L])}${r.lossOut?' '+esc(L?'(lives were left, but training loss hit 100%)':'(dil bache the, par training loss 100% ho gaya)'):''}</div>
  <div class="stats"><div>${t('sc')}<b>${r.s}</b></div><div>${t('tm')}<b>${mm}:${ss}</b></div><div>${t('qa')}<b>${acc}</b></div><div>${t('bs')}<b>${r.mb}</b></div><div>${t('dp')}<b>${r.stats.data}</b></div><div>${t('streak')}<b>${r.stats.maxCombo}</b></div></div>
  <div class="tip">${esc(TIP[r.cause][L])}</div><div class="tip" style="border-color:#25d366"><b>${esc(t('grpOver'))}</b> ${esc(T.grp[L][r.grp])}</div>${r.fresh.length?'<div class="tip" style="border-color:#ffd23f">'+esc(t('newSkin'))+' <b>'+r.fresh.map(k=>esc(t('skinNames')[SKINS.indexOf(k)])).join(', ')+'</b></div>':''}
  <p>${esc(sv)}</p><div class="row"><button class="go" id="again" style="margin-top:0;flex:2"${wait>0?' disabled':''}>${IC.again} ${t('again')}</button><button class="ghost sq" id="lb2" aria-label="Leaderboard" style="flex:1">${IC.trophy}</button></div>
