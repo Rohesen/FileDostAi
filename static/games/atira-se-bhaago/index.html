@@ -695,15 +695,17 @@ async function beSave(rec){
   const r=await fetch(SB.url+'/rest/v1/dd_scores',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+SB.key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(body)});if(!r.ok)throw new Error(r.status);return}
  if(BE.kind==='artifact'){const ref=BE.art.doc('scores/'+BE.uid);const cur=await ref.get();const old=cur.exists?cur.data():null;if(!old||rec.score>(old.best||0)||old.name!==rec.name||old.team!==rec.team)await ref.set({name:rec.name,team:rec.team,best:Math.max(rec.score,old&&old.best||0),at:Date.now()});return}
  throw new Error('local')}
+// boards show sha256(player_id) as pid, never the raw id (a raw id lets anyone post under someone else's row)
+async function pidHash(){if(pidHash.v)return pidHash.v;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(pid)));pidHash.v=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){pidHash.v='-'}return pidHash.v}
 // q = {mode, batch?, day?}. The main board keeps using the old view; batch, daily and exam boards read dd_board
 async function beTop(q){
- if(BE.kind==='supabase'){let u;if(q.mode==='normal'&&!q.batch)u=SB.url+'/rest/v1/dd_leaderboard?select=player_id,name,team,score&order=score.desc&limit=50';
-  else{u=SB.url+'/rest/v1/dd_board?select=player_id,name,team,score&order=score.desc&limit=50&mode=eq.'+q.mode;if(q.batch)u+='&batch=eq.'+encodeURIComponent(q.batch);if(q.day)u+='&day=eq.'+q.day}
-  const r=await fetch(u,{headers:{apikey:SB.key,Authorization:'Bearer '+SB.key}});if(!r.ok)throw new Error(r.status);return(await r.json()).map(o=>({me:o.player_id===pid,name:o.name,team:o.team,score:o.score}))}
+ if(BE.kind==='supabase'){let u;if(q.mode==='normal'&&!q.batch)u=SB.url+'/rest/v1/dd_leaderboard?select=*&order=score.desc&limit=50';
+  else{u=SB.url+'/rest/v1/dd_board?select=*&order=score.desc&limit=50&mode=eq.'+q.mode;if(q.batch)u+='&batch=eq.'+encodeURIComponent(q.batch);if(q.day)u+='&day=eq.'+q.day}
+  const r=await fetch(u,{headers:{apikey:SB.key,Authorization:'Bearer '+SB.key}});if(!r.ok)throw new Error(r.status);const ph=await pidHash();return(await r.json()).map(o=>({me:o.pid?o.pid===ph:o.player_id===pid,name:o.name,team:o.team,score:o.score}))}
  if(BE.kind==='artifact'&&q.mode==='normal'&&!q.batch){const z=await BE.art.collection('scores').orderBy('best','desc').limit(50).get();return z.docs.map(d=>({id:d.id,...d.data()})).map(o=>({me:o.id===BE.uid,name:o.name,team:o.team,score:o.best}))}
  return null}
-const BAD=/(chut|bhosd|madarc|behenc|lund|gaand|randi|fuck|shit|bitch|asshole|nigg)/i;
-const cleanName=s=>{s=(s||'').replace(/[<>]/g,'').replace(/\s+/g,' ').trim().slice(0,16);return !s||BAD.test(s)?t('anon'):s};
+const BAD=/(chut|bhosd|madarc|behenc|\blund|gaand|randi|fuck|\bshit|bitch|asshole|nigg)/i; // \b so names like Ashit/Ashita pass (same list in docs/atira-se-bhaago-supabase-v3.sql)
+const cleanName=s=>{s=(s||'').replace(/[<>\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g,'').replace(/\s+/g,' ').trim().slice(0,16);return !s||BAD.test(s)?t('anon'):s};
 const cleanBatch=v=>{v=(v||'').toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,12);return v.length>=3&&!BAD.test(v)?v:''};
 if(QS.get('b')){const qb=cleanBatch(QS.get('b'));if(qb)store.set('dd-batch',qb)}
 const teamLabel=k=>t('teams')[Math.max(0,TEAMKEYS.indexOf(k))];
